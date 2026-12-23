@@ -26,18 +26,22 @@ After a crash the game returns to the start screen and shows your score, so the 
 
 ## Power-ups
 
-| Pick-up | What it does |
-|---|---|
-| Burger | Big and slow |
-| Broccoli | Tiny and fast |
-| Shield bubble | Survives one crash |
-| Magnet | Pulls coins towards you |
-| Chilli | Speed burst and double coins |
-| Ice cream | Brain freeze: gravity flips upside down |
-| Feather | Floaty gravity |
-| Anvil | Drops like a stone |
-| Ghost | Fly through blocks for a few seconds |
-| Heart | One extra heart, up to 5 |
+Your shout plays on the first flap and every fifth flap after that. Some power-ups change how it sounds.
+
+| Pick-up | What it does | Your shout |
+|---|---|---|
+| Burger | Big and slow | Deep and slow |
+| Broccoli | Tiny and fast | Tiny and high |
+| Shield bubble | Survives one crash | Normal |
+| Magnet | Pulls coins towards you | Normal |
+| Chilli | Speed burst and double coins | Short, high, on every flap |
+| Ice cream | Brain freeze: gravity flips upside down | Shivery and wobbly |
+| Feather | Floaty gravity | High and floaty |
+| Anvil | Drops like a stone | Very deep and very slow |
+| Ghost | Fly through blocks for a few seconds | Spooky echo |
+| Heart | One extra heart, up to 5 | Normal |
+
+With two voice-changing power-ups at once, the stronger one wins: chilli, then ghost, anvil, burger, broccoli, feather and ice cream.
 
 ## Privacy
 

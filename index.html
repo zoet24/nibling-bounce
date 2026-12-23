@@ -341,30 +341,61 @@
   // Plays the recorded word, sped up for a squeaky chipmunk voice.
   // With no recording, a "boing" plays instead.
   // If the word is still playing, it keeps going and just gets louder.
-  const PITCH = 1.6;
+  const SHOUT_VOL = 0.65;   // the shout sits a little under the music
+
+  // The voice changes with the power-up you have. rate: speed and pitch together (1 is the real voice).
+  // cut: plays only the start of the word. wobble: a shiver in the pitch (times a second, how far).
+  // echo: a spooky repeat. every: how many flaps between shouts.
+  const VOICES = {
+    normal:   { rate: 1.6,  every: 5 },
+    chilli:   { rate: 2.3,  every: 1, cut: 0.4 },
+    ghost:    { rate: 1.15, every: 5, echo: true, wobble: [3, 40] },
+    anvil:    { rate: 0.6,  every: 5 },
+    burger:   { rate: 0.8,  every: 5 },
+    broccoli: { rate: 2.4,  every: 5 },
+    feather:  { rate: 1.9,  every: 5, wobble: [2, 60] },
+    icecream: { rate: 1.5,  every: 5, wobble: [14, 70] },
+  };
+  // With more than one power-up, the first in this list sets the voice
+  const VOICE_ORDER = ['chilli', 'ghost', 'anvil', 'burger', 'broccoli', 'feather', 'icecream'];
+  const voice = () => VOICES[VOICE_ORDER.find(k => fx[k] > 0) || 'normal'];
+
   let boingVol = 1;
   function playShout(vol = 1) {
     if (!ensureAudio()) return;
-    const now = actx.currentTime;
+    const now = actx.currentTime, v = voice();
     if (!shout) {
-      tone(240, 0.2, 'square', 0.12 * vol, 760);
+      tone(240 * v.rate / 1.6, v.cut ? 0.1 : 0.2 / Math.min(1, v.rate / 1.6), 'square', 0.12 * vol * SHOUT_VOL, 760 * v.rate / 1.6);
       shoutUntil = now + 0.22;
       boingVol = vol;
       return;
     }
     shoutGain.gain.cancelScheduledValues(now);
-    if (shoutSrc && now < shoutUntil) {
-      shoutGain.gain.setTargetAtTime(Math.max(vol, shoutGain.gain.value), now, 0.03);
+    if (shoutSrc && now < shoutUntil && !v.cut) {
+      shoutGain.gain.setTargetAtTime(Math.max(vol * SHOUT_VOL, shoutGain.gain.value), now, 0.03);
       return;
     }
-    shoutGain.gain.setValueAtTime(vol, now);
+    if (shoutSrc && now < shoutUntil) { try { shoutSrc.stop(); } catch (e) {} }   // chilli: each shout cuts off the last
+    shoutGain.gain.setValueAtTime(vol * SHOUT_VOL, now);
     const s = actx.createBufferSource();
     s.buffer = shout;
-    s.playbackRate.value = PITCH;
+    s.playbackRate.value = v.rate;
+    if (v.wobble && s.detune) {
+      const lfo = actx.createOscillator(), depth = actx.createGain();
+      lfo.frequency.value = v.wobble[0]; depth.gain.value = v.wobble[1] * 10;
+      lfo.connect(depth); depth.connect(s.detune);
+      lfo.start(now); lfo.stop(now + shout.duration / v.rate + 0.1);
+    }
     s.connect(shoutGain);
-    s.start();
+    if (v.echo) {
+      const d = actx.createDelay(1), fb = actx.createGain();
+      d.delayTime.value = 0.22; fb.gain.value = 0.45;
+      s.connect(d); d.connect(fb); fb.connect(d); d.connect(shoutGain);
+    }
+    const len = v.cut ? Math.min(v.cut, shout.duration) : shout.duration;
+    s.start(now, 0, len);
     shoutSrc = s;
-    shoutUntil = now + shout.duration / PITCH;
+    shoutUntil = now + len / v.rate + (v.echo ? 0.5 : 0);
   }
 
   // How loud the shout is right now, 0 to 1. The head opens wider for louder bits.
@@ -461,7 +492,7 @@
   // A chiptune loop. It gets faster and wilder the further you fly:
   // the tempo climbs, the key creeps up, notes go random and jump octaves,
   // the drums fill in and a squealing arpeggio joins at the end.
-  const MUSIC_VOL = 0.3;
+  const MUSIC_VOL = 0.42;
   let musicOn = store.get('nibling-bounce-music') !== 'off';
   let musicPlaying = false, nextNote = 0, step = 0, musicTimer = null;
 
@@ -641,6 +672,7 @@
     spawnIn = 200; columns = []; coins = []; items = []; particles = []; popups = [];
     lastMilestone = 0; newBest = false; shake = 0; lastGapY = 120; colCount = 0; invuln = 0;
     clearFx();
+    flapCount = 0;
     Object.assign(hero, { x: 110, y: 120, vy: 0, size: 1, dead: false, rot: 0, squish: 0, squishV: 0, mouth: 0, flapT: 0 });
   }
 
@@ -678,6 +710,7 @@
   const menuHeroX = () => Math.max(34, (W / 2 - 124) / 2);
 
   const flipped = () => fx.icecream > 0;
+  let flapCount = 0;
 
   function flap(vol) {
     const dir = flipped() ? -1 : 1;
@@ -685,7 +718,9 @@
     hero.vy = D.flap * mul * dir;
     hero.flapT = 0.25;
     hero.squishV -= 10;
-    playShout(vol == null ? tapLoudness() : vol);
+    // The shout comes on the first flap and every 5th after it, or every flap with a chilli
+    const loud = vol == null ? tapLoudness() : vol;
+    if (flapCount++ % voice().every === 0 || voice().every === 1) playShout(loud);
     for (let i = 0; i < 3; i++) {
       particles.push({ x: hero.x - R + Math.random() * 2 * R, y: hero.y + 6 * dir, vx: -30 - Math.random() * 40, vy: (30 + Math.random() * 40) * dir,
         g: 60 * dir, life: 0.5, max: 0.5, c: '#ffffff', s: 2 });
