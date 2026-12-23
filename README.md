@@ -18,8 +18,11 @@ Upload a photo, crop your face into a circle, and record a word. Your face grows
 | Hearts | 5 | 3 | 1 |
 | Points | x1 | x2 | x3 |
 | Gaps | Widest | Middle | Tightest |
+| Speed-up per coin cloud | 6% | 8% | 10% |
 
-Some columns have a wide safe gap and a tight gap full of coins. Every ninth column is open sky with a cloud of coins.
+Some columns have a wide safe gap and a tight gap full of coins. Every ninth column is open sky with a cloud of coins. After each coin cloud the game shifts up a gear: the blocks, the scenery and the music all get faster, up to 1.9 times the starting speed.
+
+After a crash the game returns to the start screen and shows your score, so the next player can change the face, the shout or the level.
 
 ## Power-ups
 

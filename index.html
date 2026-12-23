@@ -20,13 +20,12 @@
   .hidden { display: none !important; }
   .panel p { margin: 0; font-size: .72em; font-weight: bold; line-height: 1.3; }
   .panel p.small { font-size: .55em; opacity: .85; }
-  #menu { top: 25%; left: calc(50% + 4.6em); width: 22em; }
+  #menu { top: 25%; width: 22em; }
   .cols { display: flex; gap: .8em; justify-content: center; width: 100%; }
   .col { display: flex; flex-direction: column; align-items: center; gap: .3em; flex: 1; }
   #facePrev { width: 3.2em; height: 3.2em; }
   #status { min-height: 2.6em; color: #ffe27a; font-size: .6em !important; }
   .row { display: flex; gap: .5em; align-items: center; }
-  #over { top: 52%; gap: .45em; }
   #crop { top: 5%; gap: .4em; z-index: 2; }
   #cropCv { width: 9em; height: 9em; cursor: grab; touch-action: none; border-radius: .2em; }
   #cropCv:active { cursor: grabbing; }
@@ -96,10 +95,6 @@
       </div>
     </div>
 
-    <div id="over" class="panel hidden">
-      <button id="againBtn" class="big">Play again</button>
-      <button id="changeBtn">Change face or shout</button>
-    </div>
 
     <input id="fileIn" type="file" accept="image/*" hidden>
   </div>
@@ -119,7 +114,7 @@
   const $ = id => document.getElementById(id);
   const cv = $('game'), ctx = cv.getContext('2d');
   cv.height = H * SCALE;
-  const stage = $('stage'), menu = $('menu'), over = $('over'), crop = $('crop');
+  const stage = $('stage'), menu = $('menu'), crop = $('crop');
   const recBtn = $('recBtn'), hearBtn = $('hearBtn'), playBtn = $('playBtn'), statusEl = $('status');
   const muteBtn = $('muteBtn'), ctrlBtn = $('ctrlBtn');
   const isTouch = matchMedia('(pointer: coarse)').matches;
@@ -480,8 +475,9 @@
   const MOTIF_B = [3, -1, 2, 1, -1, 2, -1, 0, 4, -1, 3, -1, 2, 1, 0, -1];
 
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
-  const chaos = () => Math.min(1, dist / 12000);
-  const bpm = () => (118 + 100 * chaos()) * speedMul;
+  // Both step up at each coin cloud along with the game's speed
+  const chaos = () => Math.min(1, gear / 8);
+  const bpm = () => Math.min(260, 118 * Math.pow(gearFactor(), 1.3) * speedMul);
 
   function mNote(m, time, dur, type, vol, detune = 0) {
     const o = actx.createOscillator(), g = actx.createGain();
@@ -597,14 +593,19 @@
   // how many hearts you get and how much every point is worth.
   //   gap0 / gapMin: gap size at the start / at its tightest, reached after rampDist of flying
   //   space: extra distance between columns   twoGap: chance a column has a second, tighter gap
+  //   gearUp: how much faster the game gets at each coin cloud (0.08 is 8% faster each time)
   const DIFFS = {
-    easy:   { name: 'Easy',   hearts: 5, mult: 1, gravity: 850,  flap: -275, maxFall: 340, speed0: 100, speedMax: 145,
+    easy:   { name: 'Easy',   hearts: 5, mult: 1, gravity: 850,  flap: -275, maxFall: 340, speed0: 100, gearUp: 0.06,
               gap0: 138, gapMin: 112, rampDist: 14000, space: 165, twoGap: 0.35 },
-    medium: { name: 'Medium', hearts: 3, mult: 2, gravity: 1000, flap: -290, maxFall: 400, speed0: 108, speedMax: 160,
+    medium: { name: 'Medium', hearts: 3, mult: 2, gravity: 1000, flap: -290, maxFall: 400, speed0: 108, gearUp: 0.08,
               gap0: 120, gapMin: 94,  rampDist: 11000, space: 140, twoGap: 0.3 },
-    hard:   { name: 'Hard',   hearts: 1, mult: 3, gravity: 1100, flap: -300, maxFall: 430, speed0: 115, speedMax: 175,
+    hard:   { name: 'Hard',   hearts: 1, mult: 3, gravity: 1100, flap: -300, maxFall: 430, speed0: 115, gearUp: 0.1,
               gap0: 108, gapMin: 80,  rampDist: 8000,  space: 125, twoGap: 0.2 },
   };
+  // gear counts the coin clouds passed. Each one makes the game, the scenery and the music faster,
+  // up to 1.9 times the starting speed.
+  let gear = 0, baseSpeed = 100;
+  const gearFactor = () => Math.min(1.9, 1 + D.gearUp * gear);
   let diff = DIFFS[store.get('nibling-bounce-diff')] ? store.get('nibling-bounce-diff') : 'easy';
   let D = DIFFS[diff];
   const bestKey = () => 'nibling-bounce-best-' + diff;
@@ -636,7 +637,7 @@
   }
 
   function reset() {
-    speed = D.speed0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0; hearts = D.hearts;
+    speed = D.speed0; baseSpeed = D.speed0; gear = 0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0; hearts = D.hearts;
     spawnIn = 200; columns = []; coins = []; items = []; particles = []; popups = [];
     lastMilestone = 0; newBest = false; shake = 0; lastGapY = 120; colCount = 0; invuln = 0;
     clearFx();
@@ -651,27 +652,30 @@
     store.set('nibling-bounce-diff', k);
     best = +store.get(bestKey()) || 0;
     document.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('on', b.dataset.diff === k));
-    reset(); hero.x = 72;
+    reset();
   }
 
   function start() {
     if (recording || !crop.classList.contains('hidden')) return;
     ensureAudio();
     menu.classList.add('hidden');
-    over.classList.add('hidden');
     reset();
     state = 'ready';
     startMusic();
   }
 
+  // After a crash the game goes back to the start screen, which shows the last score,
+  // so players can change face, shout or difficulty before the next go.
+  let lastGame = null, menuT = 0;
   function toMenu() {
-    over.classList.add('hidden');
+    if (state === 'dead') lastGame = { score: score(), coins: coinCount, newBest };
     menu.classList.remove('hidden');
     stopMusic();
     reset();
-    hero.x = 72;
-    state = 'menu';
+    state = 'menu'; menuT = 0;
   }
+  // On the start screen the character hovers in the space left of the centred menu
+  const menuHeroX = () => Math.max(34, (W / 2 - 124) / 2);
 
   const flipped = () => fx.icecream > 0;
 
@@ -779,7 +783,12 @@
         coins.push({ x: x0 + i * 22, y: lastGapY + Math.sin(i / (n - 1) * Math.PI * 2) * 40 });
       }
       if (Math.random() < 0.6) items.push({ x: x0 + n * 22 + 20, base: lastGapY, kind: randomPower(), ph: 0 });
-      popups.push({ text: 'COIN CLOUD!', x: W / 2, y: 60, life: 1.2, color: '#ffcc33', size: 16 });
+      gear++;
+      popups.push({ text: 'COIN CLOUD!', x: W / 2, y: 60, life: 1.4, color: '#ffcc33', size: 16 });
+      if (gearFactor() < 1.9 || gear === Math.ceil(0.9 / D.gearUp)) {
+        popups.push({ text: 'SPEED UP!', x: W / 2, y: 80, life: 1.4, color: '#ff6b6b', size: 14 });
+        tone(523, 0.08, 'square', 0.08); tone(659, 0.08, 'square', 0.08, null, 0.08); tone(784, 0.15, 'square', 0.08, null, 0.16);
+      }
       spawnIn = n * 22 + 120 + D.space;
       return;
     }
@@ -866,10 +875,13 @@
     const r = R * hero.size;
 
     if (state === 'play' || state === 'ready') {
-      speed = Math.min(D.speedMax, D.speed0 + dist * (D.speedMax - D.speed0) / D.rampDist) * speedMul;
+      baseSpeed += (D.speed0 * gearFactor() - baseSpeed) * Math.min(1, dt * 1.5);   // ease into each new gear
+      speed = baseSpeed * speedMul;
       scroll += speed * dt;
     } else if (state === 'menu') {
       scroll += 60 * dt;
+      menuT += dt;
+      hero.x = menuHeroX();
     }
 
     if (state === 'menu' || state === 'ready') {
@@ -948,7 +960,7 @@
       hero.vy += D.gravity * dt;
       hero.y += hero.vy * dt;
       hero.rot += dt * 7;
-      if (deadT > 0.6 && over.classList.contains('hidden')) over.classList.remove('hidden');
+      if (deadT > 2.2) toMenu();
     }
 
     hero.flapT -= dt;
@@ -1241,7 +1253,12 @@
     drawCoin(W - 70, 31);
     text('x ' + coinCount, W - 60, 31, 11, '#ffcc33', 'left');
     text('BEST ' + String(best).padStart(5, '0'), 8, 14, 13, '#ffe27a', 'left');
-    for (let i = 0; i < hearts; i++) drawIcon('heart', 102 + i * 13, 14, 0.62);
+    // Hearts sit next to BEST, or under the coins on narrow screens where the top buttons would cover them
+    const heartsFit = 102 + hearts * 13 < W / 2 - 80;
+    for (let i = 0; i < hearts; i++) {
+      if (heartsFit) drawIcon('heart', 102 + i * 13, 14, 0.62);
+      else drawIcon('heart', W - 14 - i * 13, 47, 0.62);
+    }
 
     // Active power-ups with a bar showing how long is left
     let x = 16;
@@ -1283,7 +1300,10 @@
       [...title].forEach((ch, i) => {
         text(ch, x0 + i * cw, 34 + Math.sin(t * 5 + i * 0.6) * 5, 32, i < 7 ? '#ffcc33' : '#5fe07a');
       });
-      if (best) text(D.name + ' best: ' + best, W / 2, 60, 10, '#ffffff');
+      if (lastGame) {
+        text('You scored ' + lastGame.score + '!' + (lastGame.newBest ? '  NEW BEST!' : '   ' + D.name + ' best: ' + best),
+          W / 2, 60, 10, lastGame.newBest ? '#ffcc33' : '#ffffff');
+      } else if (best) text(D.name + ' best: ' + best, W / 2, 60, 10, '#ffffff');
     } else {
       drawHud();
       for (const p of popups) {
@@ -1292,8 +1312,9 @@
         ctx.globalAlpha = 1;
       }
       if (state === 'ready') {
-        text(ctrl === 'flick' ? 'Flick up to flap!' : isTouch ? 'Tap to flap!' : 'Press Up to flap!', W / 2 + 40, 78, 20, '#ffffff');
-        text('Fly through the gaps. Grab coins and snacks!', W / 2 + 40, 102, 11, '#ffe27a');
+        const hx = Math.min(W / 2 + 40, W - 165);
+        text(ctrl === 'flick' ? 'Flick up to flap!' : isTouch ? 'Tap to flap!' : 'Press Up to flap!', hx, 78, 20, '#ffffff');
+        text('Fly through the gaps. Grab coins and snacks!', hx, 102, 11, '#ffe27a');
       }
       if (state === 'play' && flipped() && Math.floor(t * 4) % 2) text('UPSIDE DOWN!', W / 2, 44, 13, '#9fe4ff');
       if (state === 'dead') {
@@ -1321,7 +1342,7 @@
     ensureAudio();
     if (state === 'ready') { state = 'play'; flap(vol); }
     else if (state === 'play') flap(vol);
-    else if (state === 'dead' && deadT > 0.6) start();
+    else if (state === 'dead' && deadT > 0.8) toMenu();
   }
 
   addEventListener('keydown', e => {
@@ -1334,7 +1355,7 @@
     e.preventDefault();
     if (e.repeat) return;   // holding a key down doesn't count: tap it!
     if (down) { if (state === 'play') dive(); return; }
-    if (state === 'menu') start(); else press();
+    if (state === 'menu') { if (menuT > 0.8) start(); } else press();
   });
 
   cv.addEventListener('pointerdown', e => { e.preventDefault(); press(); });
@@ -1422,8 +1443,6 @@
   tap(recBtn, record);
   tap(hearBtn, () => playShout(1));
   tap(playBtn, start);
-  tap($('againBtn'), start);
-  tap($('changeBtn'), toMenu);
   tap(muteBtn, () => { ensureAudio(); setMusic(!musicOn); });
 
   // ---------- Full screen ----------
