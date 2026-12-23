@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Nibling Bounce</title>
+<meta name="claude:search" content="A retro pixel-art flying game in the style of Flappy Bird. You upload a photo of your face, which becomes a round winged character, and record a word that it shouts each time it flaps; the top of its head flips open as it shouts. Fly through gaps between block columns over a beach, some with a safe gap and a tight bonus gap, collect coins and snacks such as burgers and broccoli that change your size and speed, while chiptune music speeds up. Easy, Medium and Hard levels change the hearts you get and multiply your points. Plays with arrow keys on a computer and with taps or phone flicks on mobile.">
+
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1b2f; overflow: hidden;
+    font-family: "Courier New", Courier, monospace; -webkit-user-select: none; user-select: none;
+    touch-action: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+  #wrap { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1em; }
+  #stage { position: relative; box-shadow: 0 0 0 .15em #000; }
+  #game { display: block; width: 100%; height: 100%; touch-action: none; }
+  .panel { position: absolute; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column;
+    align-items: center; gap: .35em; text-align: center; color: #fff; text-shadow: .08em .08em 0 #000; }
+  .box { background: rgba(27, 27, 47, .85); border: .12em solid #2b1d14; border-radius: .25em; padding: .5em 1em .6em; }
+  .hidden { display: none !important; }
+  .panel p { margin: 0; font-size: .72em; font-weight: bold; line-height: 1.3; }
+  .panel p.small { font-size: .55em; opacity: .85; }
+  #menu { top: 25%; left: 59%; width: 54%; }
+  .cols { display: flex; gap: .8em; justify-content: center; width: 100%; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: .3em; flex: 1; }
+  #facePrev { width: 3.2em; height: 3.2em; }
+  #status { min-height: 2.6em; color: #ffe27a; font-size: .6em !important; }
+  .row { display: flex; gap: .5em; align-items: center; }
+  #over { top: 52%; gap: .45em; }
+  #crop { top: 5%; gap: .4em; z-index: 2; }
+  #cropCv { width: 9em; height: 9em; cursor: grab; touch-action: none; border-radius: .2em; }
+  #cropCv:active { cursor: grabbing; }
+  #zoom { width: 8em; accent-color: #ffcc33; }
+  button { font: inherit; font-weight: bold; font-size: .62em; text-transform: uppercase; color: #2b1d14;
+    background: #ffcc33; border: .15em solid #2b1d14; box-shadow: 0 .22em 0 #2b1d14; padding: .3em .7em;
+    border-radius: .2em; cursor: pointer; white-space: nowrap; }
+  button.big { font-size: 1em; background: #5fe07a; padding: .3em 1.2em; }
+  button.rec { background: #ff6b6b; color: #fff; text-shadow: .06em .06em 0 #2b1d14; }
+  button:active:not(:disabled) { transform: translateY(.18em); box-shadow: 0 .04em 0 #2b1d14; }
+  button:disabled { opacity: .55; cursor: default; }
+  button[data-diff] { background: #9a9aaa; font-size: .55em; }
+  button[data-diff].on { background: #ffcc33; outline: .12em solid #fff; }
+  #muteBtn { position: absolute; top: .35em; left: 50%; transform: translateX(-50%); font-size: .5em;
+    background: #2fb4ff; padding: .2em .6em; }
+  #muteBtn:active { transform: translateX(-50%) translateY(.18em); }
+  #muteBtn.off { background: #9a9aaa; }
+  #rotate { display: none; color: #ffe27a; font-weight: bold; font-size: 15px; text-align: center; padding: 0 1em; }
+  @media (orientation: portrait) and (pointer: coarse) { #rotate { display: block; } }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <button id="muteBtn">&#9835; Music on</button>
+
+    <div id="menu" class="panel box">
+      <div class="cols">
+        <div class="col">
+          <p>1. Add your face</p>
+          <canvas id="facePrev" width="128" height="128"></canvas>
+          <button id="photoBtn">Add photo</button>
+        </div>
+        <div class="col">
+          <p>2. Record a shout</p>
+          <button id="recBtn" class="rec">&#9679; Record</button>
+          <button id="hearBtn" disabled>&#9654; Hear it</button>
+          <p id="status">You shout it every time you flap!</p>
+        </div>
+      </div>
+      <div class="row diffs">
+        <button data-diff="easy">Easy</button>
+        <button data-diff="medium">Medium x2</button>
+        <button data-diff="hard">Hard x3</button>
+      </div>
+      <div class="row">
+        <button id="playBtn" class="big">Play!</button>
+        <button id="ctrlBtn" class="hidden">Controls: Tap</button>
+      </div>
+      <p class="small" id="howTo">Flap with Space or the Up arrow. Down arrow dives. Tap faster to shout louder!</p>
+    </div>
+
+    <div id="crop" class="panel box hidden">
+      <p>Drag your face into the circle</p>
+      <canvas id="cropCv" width="300" height="300"></canvas>
+      <div class="row"><p>&minus;</p><input id="zoom" type="range" min="1" max="4" step="0.01" value="1"><p>+</p></div>
+      <div class="row">
+        <button id="cropCancel">Cancel</button>
+        <button id="cropDone" class="big">Done</button>
+      </div>
+    </div>
+
+    <div id="over" class="panel hidden">
+      <button id="againBtn" class="big">Play again</button>
+      <button id="changeBtn">Change face or shout</button>
+    </div>
+
+    <input id="fileIn" type="file" accept="image/*" hidden>
+  </div>
+  <div id="rotate">Turn your phone sideways for a bigger game!</div>
+</div>
+
+<script>
+(() => {
+  // ---------- Setup ----------
+  // The world is 480 x 270 game pixels, drawn 3x so photos stay sharp.
+  const W = 480, H = 270, SCALE = 3, GROUND = 226;
+  const R = 18;                 // radius of the face circle at normal size
+  const OUT = '#2b1d14';
+  const $ = id => document.getElementById(id);
+  const cv = $('game'), ctx = cv.getContext('2d');
+  cv.width = W * SCALE; cv.height = H * SCALE;
+  const stage = $('stage'), menu = $('menu'), over = $('over'), crop = $('crop');
+  const recBtn = $('recBtn'), hearBtn = $('hearBtn'), playBtn = $('playBtn'), statusEl = $('status');
+  const muteBtn = $('muteBtn'), ctrlBtn = $('ctrlBtn');
+  const isTouch = matchMedia('(pointer: coarse)').matches;
+
+  function fit() {
+    const hint = $('rotate').offsetHeight ? $('rotate').offsetHeight + 16 : 0;
+    const s = Math.min(innerWidth / W, (innerHeight - hint) / H);
+    stage.style.width = W * s + 'px';
+    stage.style.height = H * s + 'px';
+    stage.style.fontSize = (H * s / 24) + 'px';
+  }
+  addEventListener('resize', fit);
+  addEventListener('orientationchange', () => setTimeout(fit, 200));
+  fit();
+
+  if (isTouch) $('howTo').textContent = 'Tap anywhere to flap. Tap faster to shout louder!';
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  let best = 0;   // per difficulty: set once the difficulty is known
+
+  // ---------- The face ----------
+  const FACE = 192;
+  let face = makeDefaultFace();
+
+  function makeDefaultFace() {
+    const c = document.createElement('canvas');
+    c.width = c.height = FACE;
+    const g = c.getContext('2d'), m = FACE / 2;
+    g.fillStyle = '#ffd166';
+    g.beginPath(); g.arc(m, m, m, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#ff9eb0';
+    g.beginPath(); g.ellipse(m - 52, m + 22, 16, 10, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(m + 52, m + 22, 16, 10, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = OUT;
+    g.beginPath(); g.ellipse(m - 30, m - 18, 11, 16, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(m + 30, m - 18, 11, 16, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff';
+    g.beginPath(); g.arc(m - 26, m - 24, 4.5, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(m + 34, m - 24, 4.5, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = OUT; g.lineWidth = 9; g.lineCap = 'round';
+    g.beginPath(); g.arc(m, m + 12, 34, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();
+    return c;
+  }
+
+  function drawFacePreview() {
+    const p = $('facePrev'), g = p.getContext('2d'), s = p.width;
+    g.clearRect(0, 0, s, s);
+    g.drawImage(face, 6, 6, s - 12, s - 12);
+    g.strokeStyle = OUT; g.lineWidth = 6;
+    g.beginPath(); g.arc(s / 2, s / 2, s / 2 - 6, 0, Math.PI * 2); g.stroke();
+  }
+  drawFacePreview();
+
+  // The cropped face is remembered in this browser, so it is still there next time
+  // and after the page reloads when someone allows the microphone.
+  let faceURL = null;
+  function loadFace(url) {
+    if (!url || typeof url !== 'string' || !url.startsWith('data:image/')) return;
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = c.height = FACE;
+      const g = c.getContext('2d');
+      g.beginPath(); g.arc(FACE / 2, FACE / 2, FACE / 2, 0, Math.PI * 2); g.clip();
+      g.drawImage(img, 0, 0, FACE, FACE);
+      face = c; faceURL = url;
+      drawFacePreview();
+    };
+    img.src = url;
+  }
+  loadFace(store.get('nibling-bounce-face'));
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.snapshot) hot.snapshot(() => ({ face: faceURL }));
+  if (hot && hot.ready) hot.ready(d => { if (d && d.face && !faceURL) loadFace(d.face); });
+
+  // ---------- Photo crop ----------
+  const cropCv = $('cropCv'), cg = cropCv.getContext('2d'), CS = cropCv.width, zoomIn = $('zoom');
+  let photo = null, px = 0, py = 0, pz = 1;
+
+  $('photoBtn').addEventListener('click', () => { $('photoBtn').blur(); $('fileIn').click(); });
+  $('fileIn').addEventListener('change', e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      photo = img; px = 0; py = 0; pz = 1; zoomIn.value = 1;
+      menu.classList.add('hidden');
+      crop.classList.remove('hidden');
+      drawCrop();
+    };
+    img.onerror = () => { say("That picture didn't open. Try another one!"); URL.revokeObjectURL(url); };
+    img.src = url;
+  });
+
+  // Size of the photo on the crop canvas: big enough to fill the circle, times the zoom.
+  function photoSize() {
+    const base = Math.max(CS / photo.naturalWidth, CS / photo.naturalHeight) * pz;
+    return [photo.naturalWidth * base, photo.naturalHeight * base];
+  }
+
+  function clampPan() {
+    const [w, h] = photoSize();
+    px = Math.max(-(w - CS) / 2, Math.min((w - CS) / 2, px));
+    py = Math.max(-(h - CS) / 2, Math.min((h - CS) / 2, py));
+  }
+
+  function drawPhoto(g, size) {
+    const [w, h] = photoSize(), k = size / CS;
+    g.drawImage(photo, (CS / 2 - w / 2 + px) * k, (CS / 2 - h / 2 + py) * k, w * k, h * k);
+  }
+
+  function drawCrop() {
+    cg.clearRect(0, 0, CS, CS);
+    drawPhoto(cg, CS);
+    cg.fillStyle = 'rgba(20, 20, 35, .7)';
+    cg.beginPath();
+    cg.rect(0, 0, CS, CS);
+    cg.arc(CS / 2, CS / 2, CS / 2 - 8, 0, Math.PI * 2, true);
+    cg.fill();
+    cg.strokeStyle = '#ffcc33'; cg.lineWidth = 4;
+    cg.beginPath(); cg.arc(CS / 2, CS / 2, CS / 2 - 8, 0, Math.PI * 2); cg.stroke();
+  }
+
+  let dragId = null, dragX = 0, dragY = 0;
+  cropCv.addEventListener('pointerdown', e => {
+    dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY;
+    cropCv.setPointerCapture(e.pointerId);
+  });
+  cropCv.addEventListener('pointermove', e => {
+    if (e.pointerId !== dragId || !photo) return;
+    const k = CS / cropCv.getBoundingClientRect().width;
+    px += (e.clientX - dragX) * k; py += (e.clientY - dragY) * k;
+    dragX = e.clientX; dragY = e.clientY;
+    clampPan(); drawCrop();
+  });
+  cropCv.addEventListener('pointerup', () => { dragId = null; });
+  cropCv.addEventListener('pointercancel', () => { dragId = null; });
+  cropCv.addEventListener('wheel', e => {
+    e.preventDefault();
+    pz = Math.max(1, Math.min(4, pz * (e.deltaY < 0 ? 1.08 : 1 / 1.08)));
+    zoomIn.value = pz; clampPan(); drawCrop();
+  }, { passive: false });
+  zoomIn.addEventListener('input', () => { pz = +zoomIn.value; clampPan(); drawCrop(); });
+
+  $('cropCancel').addEventListener('click', () => { crop.classList.add('hidden'); menu.classList.remove('hidden'); });
+  $('cropDone').addEventListener('click', () => {
+    const c = document.createElement('canvas');
+    c.width = c.height = FACE;
+    const g = c.getContext('2d');
+    // The circle on the crop screen sits 8px in from the edge; keep exactly that part.
+    const inner = CS - 16, k = FACE / inner;
+    g.beginPath(); g.arc(FACE / 2, FACE / 2, FACE / 2, 0, Math.PI * 2); g.clip();
+    g.translate(-8 * k, -8 * k);
+    drawPhoto(g, CS * k);
+    face = c;
+    faceURL = c.toDataURL('image/jpeg', 0.85);
+    store.set('nibling-bounce-face', faceURL);
+    drawFacePreview();
+    crop.classList.add('hidden');
+    menu.classList.remove('hidden');
+  });
+
+  // ---------- Sound ----------
+  let actx = null, master = null, analyser = null, shoutGain = null, musicGain = null, noiseBuf = null;
+  let shout = null, shoutSrc = null, shoutUntil = 0, levelBuf = null;
+
+  function ensureAudio() {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      actx = new AC();
+      master = actx.createGain();
+      master.gain.value = 0.9;
+      master.connect(actx.destination);
+      analyser = actx.createAnalyser();
+      analyser.fftSize = 512;
+      analyser.connect(master);
+      levelBuf = new Uint8Array(analyser.fftSize);
+      shoutGain = actx.createGain();
+      shoutGain.connect(analyser);
+      musicGain = actx.createGain();
+      musicGain.gain.value = musicOn ? MUSIC_VOL : 0;
+      musicGain.connect(master);
+      noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+      const nd = noiseBuf.getChannelData(0);
+      for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    }
+    if (actx.state === 'suspended') actx.resume();
+    return actx;
+  }
+
+  function tone(freq, dur, type = 'square', vol = 0.12, slideTo = null, delay = 0) {
+    if (!ensureAudio()) return;
+    const t0 = actx.currentTime + delay;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    o.connect(g); g.connect(master);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+
+  // Keyboards and touch screens can't tell how hard you press, so loudness comes from
+  // how fast you tap: one calm tap is quiet, frantic flapping is a big shout.
+  // In flick mode, a harder flick of the phone is louder instead.
+  let taps = [];
+  function tapLoudness() {
+    const now = performance.now();
+    taps = taps.filter(x => now - x < 800);
+    taps.push(now);
+    return Math.min(1, 0.3 + 0.14 * (taps.length - 1));
+  }
+
+  // Plays the recorded word, sped up for a squeaky chipmunk voice.
+  // With no recording, a "boing" plays instead.
+  // If the word is still playing, it keeps going and just gets louder.
+  const PITCH = 1.6;
+  let boingVol = 1;
+  function playShout(vol = 1) {
+    if (!ensureAudio()) return;
+    const now = actx.currentTime;
+    if (!shout) {
+      tone(240, 0.2, 'square', 0.12 * vol, 760);
+      shoutUntil = now + 0.22;
+      boingVol = vol;
+      return;
+    }
+    shoutGain.gain.cancelScheduledValues(now);
+    if (shoutSrc && now < shoutUntil) {
+      shoutGain.gain.setTargetAtTime(Math.max(vol, shoutGain.gain.value), now, 0.03);
+      return;
+    }
+    shoutGain.gain.setValueAtTime(vol, now);
+    const s = actx.createBufferSource();
+    s.buffer = shout;
+    s.playbackRate.value = PITCH;
+    s.connect(shoutGain);
+    s.start();
+    shoutSrc = s;
+    shoutUntil = now + shout.duration / PITCH;
+  }
+
+  // How loud the shout is right now, 0 to 1. The head opens wider for louder bits.
+  function shoutLevel() {
+    if (!actx || actx.currentTime > shoutUntil) return 0;
+    if (!shout) return boingVol;
+    analyser.getByteTimeDomainData(levelBuf);
+    let sum = 0;
+    for (const v of levelBuf) { const x = (v - 128) / 128; sum += x * x; }
+    return Math.min(1, Math.sqrt(sum / levelBuf.length) * 4);
+  }
+
+  // Cuts the silence off both ends of the recording and makes it nice and loud.
+  function tidy(buf) {
+    const chans = [];
+    for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+    const n = buf.length, mono = new Float32Array(n);
+    for (const ch of chans) for (let i = 0; i < n; i++) mono[i] += ch[i] / chans.length;
+    let peak = 0;
+    for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(mono[i]));
+    if (peak < 0.01) return null;
+    const th = peak * 0.08;
+    let s = 0, e = n - 1;
+    while (s < e && Math.abs(mono[s]) < th) s++;
+    while (e > s && Math.abs(mono[e]) < th) e--;
+    const pad = Math.floor(buf.sampleRate * 0.04);
+    s = Math.max(0, s - pad); e = Math.min(n, e + pad);
+    const len = e - s;
+    const out = actx.createBuffer(1, len, buf.sampleRate), o = out.getChannelData(0);
+    const gain = 0.95 / peak, fade = Math.min(len >> 1, Math.floor(buf.sampleRate * 0.01));
+    for (let i = 0; i < len; i++) o[i] = mono[s + i] * gain;
+    for (let i = 0; i < fade; i++) { o[i] *= i / fade; o[len - 1 - i] *= i / fade; }
+    return out;
+  }
+
+  function decode(ab) {
+    return new Promise((res, rej) => {
+      const p = actx.decodeAudioData(ab, res, rej);
+      if (p && p.then) p.then(res, rej);
+    });
+  }
+
+  function say(msg) { statusEl.textContent = msg; }
+
+  let recording = false;
+  async function record() {
+    if (recording) return;
+    ensureAudio();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+      say("This browser can't record here. You'll go BOING instead!");
+      return;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    } catch (e) {
+      say("If you were asked, allow the microphone and press Record again. If not, it doesn't work here: open the game in a web browser, or just play and go BOING!");
+      return;
+    }
+    recording = true;
+    const chunks = [];
+    const rec = new MediaRecorder(stream);
+    rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      recording = false;
+      recBtn.disabled = false;
+      recBtn.innerHTML = '&#9679; Again';
+      try {
+        const ab = await new Blob(chunks, { type: rec.mimeType || 'audio/webm' }).arrayBuffer();
+        const cleaned = tidy(await decode(ab));
+        if (!cleaned) { say("I didn't hear anything. Try shouting louder!"); return; }
+        shout = cleaned;
+        hearBtn.disabled = false;
+        say('Got it! You shout that when you flap.');
+        playShout();
+      } catch (e) {
+        say("Hmm, that didn't work. Try again!");
+      }
+    };
+    rec.start();
+    recBtn.disabled = true;
+    let left = 3;
+    recBtn.textContent = 'Recording ' + left;
+    say('Shout your word NOW!');
+    const iv = setInterval(() => {
+      left--;
+      if (left > 0) recBtn.textContent = 'Recording ' + left;
+      else { clearInterval(iv); rec.stop(); }
+    }, 1000);
+  }
+
+  // ---------- Music ----------
+  // A chiptune loop. It gets faster and wilder the further you fly:
+  // the tempo climbs, the key creeps up, notes go random and jump octaves,
+  // the drums fill in and a squealing arpeggio joins at the end.
+  const MUSIC_VOL = 0.3;
+  let musicOn = store.get('nibling-bounce-music') !== 'off';
+  let musicPlaying = false, nextNote = 0, step = 0, musicTimer = null;
+
+  const CHORDS = [
+    { root: 0, tones: [0, 4, 7, 12, 16] },    // C
+    { root: -3, tones: [0, 3, 7, 12, 15] },   // A minor
+    { root: -7, tones: [0, 4, 7, 12, 16] },   // F
+    { root: -5, tones: [0, 4, 7, 12, 16] },   // G
+  ];
+  const MOTIF_A = [0, -1, 2, -1, 1, -1, 2, 3, -1, 2, 1, -1, 0, -1, 1, -1];
+  const MOTIF_B = [3, -1, 2, 1, -1, 2, -1, 0, 4, -1, 3, -1, 2, 1, 0, -1];
+
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const chaos = () => Math.min(1, dist / 12000);
+  const bpm = () => (118 + 100 * chaos()) * speedMul;
+
+  function mNote(m, time, dur, type, vol, detune = 0) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = mtof(m); o.detune.value = detune;
+    g.gain.setValueAtTime(0.0001, time);
+    g.gain.linearRampToValueAtTime(vol, time + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    o.connect(g); g.connect(musicGain);
+    o.start(time); o.stop(time + dur + 0.02);
+  }
+
+  function mNoise(time, dur, vol, cutoff) {
+    const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    s.buffer = noiseBuf;
+    f.type = 'highpass'; f.frequency.value = cutoff;
+    g.gain.setValueAtTime(vol, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+    s.connect(f); f.connect(g); g.connect(musicGain);
+    s.start(time, Math.random() * 0.5); s.stop(time + dur + 0.02);
+  }
+
+  function mKick(time) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.setValueAtTime(150, time);
+    o.frequency.exponentialRampToValueAtTime(45, time + 0.12);
+    g.gain.setValueAtTime(0.5, time);
+    g.gain.exponentialRampToValueAtTime(0.0001, time + 0.15);
+    o.connect(g); g.connect(musicGain);
+    o.start(time); o.stop(time + 0.17);
+  }
+
+  function playStep(s, time) {
+    const c = chaos(), bar = Math.floor(s / 16) % 4, i = s % 16, ch = CHORDS[bar];
+    const key = 60 + Math.floor(c * 4) + ch.root;
+    const len = 60 / bpm() / 4;
+
+    if (i % 8 === 0) mKick(time);
+    if (i % 8 === 4) mNoise(time, 0.12, 0.25, 1500);
+    if (i % 2 === 0 || c > 0.3) mNoise(time, 0.03, 0.07 + c * 0.05, 7000);
+    if (c > 0.55 && Math.random() < c * 0.25) mNoise(time, 0.06, 0.2, 2500);
+
+    if (i % 4 === 0 || (c > 0.4 && i % 2 === 0)) {
+      mNote(key - 24 + (c > 0.6 && Math.random() < 0.3 ? 12 : 0), time, len * 1.8, 'triangle', 0.35);
+    }
+
+    let idx = (bar % 2 ? MOTIF_B : MOTIF_A)[i];
+    if (idx < 0 && Math.random() < c * 0.6) idx = (Math.random() * 5) | 0;
+    if (idx >= 0) {
+      if (Math.random() < c * 0.5) idx = (Math.random() * 5) | 0;
+      let m = key + ch.tones[idx];
+      if (Math.random() < c * 0.35) m += Math.random() < 0.5 ? 12 : -12;
+      mNote(m, time, len * 0.9, 'square', 0.1, (Math.random() - 0.5) * c * 80);
+    }
+
+    if (c > 0.7 && i % 2 === 1) mNote(key + 12 + ch.tones[(s * 3) % 5], time, len * 0.5, 'sawtooth', 0.04 * c);
+  }
+
+  function scheduler() {
+    if (!musicPlaying || !actx) return;
+    if (nextNote < actx.currentTime - 0.2) nextNote = actx.currentTime + 0.05;   // tab was asleep
+    while (nextNote < actx.currentTime + 0.12) {
+      playStep(step, nextNote);
+      nextNote += 60 / bpm() / 4;
+      step = (step + 1) % 64;
+    }
+  }
+
+  function startMusic() {
+    if (!ensureAudio()) return;
+    musicPlaying = true;
+    step = 0;
+    nextNote = actx.currentTime + 0.05;
+    if (!musicTimer) musicTimer = setInterval(scheduler, 25);
+  }
+
+  function stopMusic() { musicPlaying = false; }
+
+  function setMusic(on) {
+    musicOn = on;
+    store.set('nibling-bounce-music', on ? 'on' : 'off');
+    muteBtn.innerHTML = on ? '&#9835; Music on' : '&#9835; Music off';
+    muteBtn.classList.toggle('off', !on);
+    if (musicGain) musicGain.gain.setTargetAtTime(on ? MUSIC_VOL : 0, actx.currentTime, 0.05);
+  }
+  setMusic(musicOn);
+
+  // ---------- Power-ups ----------
+  // weight: how often it turns up. time: seconds it lasts (the shield lasts until it pops).
+  const POWERS = {
+    burger:   { weight: 14, time: 7, say: 'BIG & SLOW!',   col: '#ffcc33' },
+    broccoli: { weight: 14, time: 7, say: 'TINY & FAST!',  col: '#5fe07a' },
+    shield:   { weight: 10, time: 0, say: 'SHIELD!',       col: '#7fd3ff' },
+    magnet:   { weight: 10, time: 8, say: 'COIN MAGNET!',  col: '#ff6b6b' },
+    chilli:   { weight: 9,  time: 4, say: 'HOT HOT HOT! x2 COINS', col: '#ff7a1a' },
+    icecream: { weight: 9,  time: 5, say: 'BRAIN FREEZE! FLIPPED!', col: '#9fe4ff' },
+    feather:  { weight: 9,  time: 6, say: 'FLOATY!',       col: '#ffffff' },
+    anvil:    { weight: 8,  time: 5, say: 'HEAVY!',        col: '#b0b0c0' },
+    ghost:    { weight: 5,  time: 4, say: 'GHOST MODE!',   col: '#e0e0ff' },
+    heart:    { weight: 6,  time: 0, say: '+1 HEART!',     col: '#ff6b8a' },
+  };
+  const OPPOSITES = { burger: 'broccoli', broccoli: 'burger', feather: 'anvil', anvil: 'feather' };
+
+  function randomPower() {
+    const total = Object.values(POWERS).reduce((a, p) => a + p.weight, 0);
+    let r = Math.random() * total;
+    for (const [k, p] of Object.entries(POWERS)) { r -= p.weight; if (r <= 0) return k; }
+    return 'burger';
+  }
+
+  // ---------- Game state ----------
+  // Flappy-style: each tap flaps you up a bit, gravity pulls you down quickly.
+  // Each difficulty sets the physics, how wide the gaps are, how fast it speeds up,
+  // how many hearts you get and how much every point is worth.
+  //   gap0 / gapMin: gap size at the start / at its tightest, reached after rampDist of flying
+  //   space: extra distance between columns   twoGap: chance a column has a second, tighter gap
+  const DIFFS = {
+    easy:   { name: 'Easy',   hearts: 5, mult: 1, gravity: 850,  flap: -275, maxFall: 340, speed0: 100, speedMax: 145,
+              gap0: 138, gapMin: 112, rampDist: 14000, space: 165, twoGap: 0.35 },
+    medium: { name: 'Medium', hearts: 3, mult: 2, gravity: 1000, flap: -290, maxFall: 400, speed0: 108, speedMax: 160,
+              gap0: 120, gapMin: 94,  rampDist: 11000, space: 140, twoGap: 0.3 },
+    hard:   { name: 'Hard',   hearts: 1, mult: 3, gravity: 1100, flap: -300, maxFall: 430, speed0: 115, speedMax: 175,
+              gap0: 108, gapMin: 80,  rampDist: 8000,  space: 125, twoGap: 0.2 },
+  };
+  let diff = DIFFS[store.get('nibling-bounce-diff')] ? store.get('nibling-bounce-diff') : 'easy';
+  let D = DIFFS[diff];
+  const bestKey = () => 'nibling-bounce-best-' + diff;
+  best = +store.get(bestKey()) || 0;
+
+  const COL_W = 32, MAX_HEARTS = 5;
+  const BREATHER_EVERY = 9;   // every 9th column is swapped for open sky full of coins
+  let state = 'menu', t = 0, scroll = 0;
+  let speed = 115, speedMul = 1, dist = 0, bonus = 0, coinCount = 0, hearts = 3;
+  let spawnIn = 200, columns = [], coins = [], items = [], particles = [], popups = [];
+  let deadT = 0, shake = 0, lastMilestone = 0, newBest = false, lastGapY = 120, colCount = 0;
+  let fx = {}, invuln = 0;
+
+  // hero.y is the centre of the face. size: 1 normal, bigger after burgers, smaller after broccoli.
+  // squish is the body's wobble: above 0 it squashes flat, below 0 it stretches tall.
+  const hero = { x: 110, y: 120, vy: 0, size: 1, squish: 0, squishV: 0, dead: false, rot: 0, mouth: 0, flapT: 0 };
+
+  const PALETTES = [
+    { f: '#d9822b', h: '#f2a85a', s: '#7a3e10' },   // crate
+    { f: '#9a9aaa', h: '#c8c8d6', s: '#4e4e60' },   // stone
+    { f: '#e0566a', h: '#ff8a9a', s: '#7a1e2c' },   // red brick
+  ];
+
+  const clouds = Array.from({ length: 6 }, (_, i) => ({ x: i * 95 + Math.random() * 40, y: 18 + Math.random() * 60, s: 1 + Math.random() }));
+
+  function clearFx() {
+    fx = { burger: 0, broccoli: 0, shield: false, magnet: 0, chilli: 0, icecream: 0, feather: 0, anvil: 0, ghost: 0 };
+  }
+
+  function reset() {
+    speed = D.speed0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0; hearts = D.hearts;
+    spawnIn = 200; columns = []; coins = []; items = []; particles = []; popups = [];
+    lastMilestone = 0; newBest = false; shake = 0; lastGapY = 120; colCount = 0; invuln = 0;
+    clearFx();
+    Object.assign(hero, { x: 110, y: 120, vy: 0, size: 1, dead: false, rot: 0, squish: 0, squishV: 0, mouth: 0, flapT: 0 });
+  }
+
+  // Medium counts every point twice and Hard three times, coins included.
+  const score = () => Math.floor(dist / 10) * D.mult + bonus;
+
+  function setDiff(k) {
+    diff = k; D = DIFFS[k];
+    store.set('nibling-bounce-diff', k);
+    best = +store.get(bestKey()) || 0;
+    document.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('on', b.dataset.diff === k));
+    reset(); hero.x = 72;
+  }
+
+  function start() {
+    if (recording || !crop.classList.contains('hidden')) return;
+    ensureAudio();
+    menu.classList.add('hidden');
+    over.classList.add('hidden');
+    reset();
+    state = 'ready';
+    startMusic();
+  }
+
+  function toMenu() {
+    over.classList.add('hidden');
+    menu.classList.remove('hidden');
+    stopMusic();
+    reset();
+    hero.x = 72;
+    state = 'menu';
+  }
+
+  const flipped = () => fx.icecream > 0;
+
+  function flap(vol) {
+    const dir = flipped() ? -1 : 1;
+    const mul = fx.feather > 0 ? 0.8 : fx.anvil > 0 ? 1.15 : 1;
+    hero.vy = D.flap * mul * dir;
+    hero.flapT = 0.25;
+    hero.squishV -= 10;
+    playShout(vol == null ? tapLoudness() : vol);
+    for (let i = 0; i < 3; i++) {
+      particles.push({ x: hero.x - R + Math.random() * 2 * R, y: hero.y + 6 * dir, vx: -30 - Math.random() * 40, vy: (30 + Math.random() * 40) * dir,
+        g: 60 * dir, life: 0.5, max: 0.5, c: '#ffffff', s: 2 });
+    }
+  }
+
+  function dive() {
+    hero.vy = 330 * (flipped() ? -1 : 1);
+    hero.squishV -= 6;
+  }
+
+  function burst(x, y, colours, n, power = 260) {
+    for (let i = 0; i < n; i++) {
+      particles.push({ x, y, vx: (Math.random() - .5) * power, vy: -Math.random() * power,
+        g: 500, life: 1, max: 1, c: colours[i % colours.length], s: 3 });
+    }
+  }
+
+  function die() {
+    state = 'dead';
+    deadT = 0;
+    hero.dead = true;
+    hero.vy = -200;
+    hero.squishV += 30;
+    shake = 9;
+    burst(hero.x, hero.y, ['#ffcc33', '#5fe07a', '#ff6b6b', '#2fb4ff', '#ffffff'], 20, 280);
+    stopMusic();
+    tone(520, 0.45, 'square', 0.12, 90);
+    tone(392, 0.2, 'triangle', 0.15, null, 0.5);
+    tone(330, 0.2, 'triangle', 0.15, null, 0.72);
+    tone(262, 0.5, 'triangle', 0.15, null, 0.94);
+    if (score() > best) {
+      best = score(); newBest = true;
+      store.set(bestKey(), best);
+    }
+  }
+
+  // A crash: the shield takes it first, then a heart. The last heart ends the game.
+  // After losing a heart you flash and can fly through blocks for a moment.
+  function hurt(onGround) {
+    if (fx.shield) popShield();
+    else if (hearts > 1) {
+      hearts--;
+      invuln = 1.6;
+      shake = 7;
+      hero.squishV += 25;
+      burst(hero.x, hero.y, ['#ff4d6d', '#ffffff'], 12, 220);
+      tone(300, 0.25, 'square', 0.12, 120);
+      popup(hearts === 1 ? 'LAST HEART!' : 'OUCH! ' + hearts + ' HEARTS LEFT', '#ff6b6b', 13);
+    } else { die(); return; }
+    if (onGround) { hero.y = GROUND - R * hero.size + 2; hero.vy = D.flap * 1.2; }
+  }
+
+  function popShield() {
+    fx.shield = false;
+    invuln = 1.3;
+    shake = 5;
+    burst(hero.x, hero.y, ['#7fd3ff', '#ffffff'], 14, 220);
+    tone(900, 0.15, 'square', 0.1, 300);
+    popup('POP!', '#7fd3ff');
+  }
+
+  // Messages stack up so two pick-ups at once don't print on top of each other.
+  function popup(text, color = '#ffcc33', size = 16) {
+    const stacked = popups.filter(p => p.big && p.life > 0.5).length;
+    const y = Math.max(70, Math.min(GROUND - 20, hero.y - R * hero.size - 10)) - stacked * 16;
+    popups.push({ text, x: Math.min(W - 110, Math.max(110, hero.x + 60)), y, life: 1.1, color, size, big: true });
+  }
+
+  function eat(kind) {
+    const p = POWERS[kind];
+    if (OPPOSITES[kind]) fx[OPPOSITES[kind]] = 0;
+    if (kind === 'shield') fx.shield = true;
+    else if (kind === 'heart') hearts = Math.min(MAX_HEARTS, hearts + 1);
+    else fx[kind] = p.time;
+    popup(p.say, p.col, 14);
+    burst(hero.x, hero.y, [p.col, '#ffffff'], 10, 180);
+    const good = ['shield', 'magnet', 'broccoli', 'feather', 'ghost', 'chilli', 'heart'].includes(kind);
+    if (good) { tone(660, 0.08, 'square', 0.08); tone(990, 0.08, 'square', 0.08, null, 0.07); tone(1320, 0.15, 'square', 0.08, null, 0.14); }
+    else { tone(330, 0.12, 'square', 0.09, 200); tone(220, 0.2, 'square', 0.09, 120, 0.1); }
+  }
+
+  // A column of blocks with one or two gaps to fly through.
+  // A two-gap column has a wide safe gap and a tight one with a line of coins in it.
+  // Coins sometimes trail between columns, power-ups float in some of the gaps,
+  // and every so often a breather of open sky full of coins replaces a column.
+  function spawn() {
+    const level = Math.min(1, dist / D.rampDist);
+    colCount++;
+    const prev = columns[columns.length - 1];
+
+    if (colCount > 3 && colCount % BREATHER_EVERY === 0) {
+      const n = 12, x0 = W + 20;
+      for (let i = 0; i < n; i++) {
+        coins.push({ x: x0 + i * 22, y: lastGapY + Math.sin(i / (n - 1) * Math.PI * 2) * 40 });
+      }
+      if (Math.random() < 0.6) items.push({ x: x0 + n * 22 + 20, base: lastGapY, kind: randomPower(), ph: 0 });
+      popups.push({ text: 'COIN CLOUD!', x: W / 2, y: 60, life: 1.2, color: '#ffcc33', size: 16 });
+      spawnIn = n * 22 + 120 + D.space;
+      return;
+    }
+
+    const gap = D.gap0 - (D.gap0 - D.gapMin) * level;
+    let y, gaps, bonusGap = null;
+
+    // Sometimes: a safe gap plus a tight bonus gap, with a wall of a block and a half between.
+    // The safe gap shrinks a little so both fit, and it stays within reach of the last one.
+    if (colCount > 2 && Math.random() < D.twoGap) {
+      const EDGE = 16, WALL = 24, room = GROUND - 2 * EDGE;
+      const tight = Math.max(52, Math.min(60, gap * 0.5));
+      const safe = Math.min(gap, room - WALL - tight);
+      const free = room - safe - WALL - tight;
+      const orders = Math.random() < 0.5 ? ['above', 'below'] : ['below', 'above'];
+      for (const order of orders) {
+        // Where the safe gap's centre can be for this order, before checking it is reachable
+        const lo = EDGE + (order === 'above' ? tight + WALL : 0) + safe / 2;
+        const a = Math.max(lo, lastGapY - 85), b = Math.min(lo + free, lastGapY + 85);
+        if (a > b) continue;
+        y = a + Math.random() * (b - a);
+        const s = { top: y - safe / 2, bot: y + safe / 2 };
+        bonusGap = order === 'above' ? { top: s.top - WALL - tight, bot: s.top - WALL } : { top: s.bot + WALL, bot: s.bot + WALL + tight };
+        gaps = [s, bonusGap].sort((p, q) => p.top - q.top);
+        break;
+      }
+    }
+    if (!gaps) {
+      const margin = 22 + gap / 2;
+      y = margin + Math.random() * (GROUND - 2 * margin);
+      y = Math.max(lastGapY - 85, Math.min(lastGapY + 85, y));   // never a move too big to make
+      gaps = [{ top: y - gap / 2, bot: y + gap / 2 }];
+    }
+
+    // The solid parts of the column are whatever isn't a gap
+    const solid = [];
+    let from = -100;
+    for (const g of gaps) { solid.push([from, g.top]); from = g.bot; }
+    solid.push([from, GROUND + 100]);
+
+    const col = { x: W + 10, solid, p: PALETTES[(Math.random() * PALETTES.length) | 0] };
+    columns.push(col);
+
+    if (bonusGap) {
+      const cy = (bonusGap.top + bonusGap.bot) / 2;
+      for (let i = -1; i <= 1; i++) coins.push({ x: col.x + COL_W / 2 + i * 18, y: cy });
+    }
+    if (prev && Math.random() < 0.7) {
+      const x1 = prev.x + COL_W + 16, x2 = col.x - 16, n = 3 + ((Math.random() * 3) | 0);
+      for (let i = 0; i < n; i++) {
+        const f = (i + 0.5) / n;
+        coins.push({ x: x1 + (x2 - x1) * f, y: lastGapY + (y - lastGapY) * f - Math.sin(f * Math.PI) * 14 });
+      }
+    }
+    if (colCount > 2 && Math.random() < 0.32) {
+      items.push({ x: col.x + COL_W / 2, base: y, kind: randomPower(), ph: Math.random() * 6 });
+    }
+
+    lastGapY = y;
+    spawnIn = COL_W + D.space - level * 25 + Math.random() * 40;
+  }
+
+  function circleHitsRect(cx, cy, r, x1, y1, x2, y2) {
+    const nx = Math.max(x1, Math.min(cx, x2)), ny = Math.max(y1, Math.min(cy, y2));
+    return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
+  }
+
+  function hits(c) {
+    const r = R * hero.size - 3;   // a little smaller than the face, to be kind
+    return c.solid.some(([y1, y2]) => circleHitsRect(hero.x, hero.y, r, c.x + 1, y1 + 1, c.x + COL_W - 1, y2 - 1));
+  }
+
+  // ---------- Update ----------
+  function update(dt) {
+    t += dt;
+
+    // Power-up timers and what they do
+    for (const k of Object.keys(fx)) if (typeof fx[k] === 'number') fx[k] = Math.max(0, fx[k] - dt);
+    invuln = Math.max(0, invuln - dt);
+    const sizeWant = fx.burger > 0 ? 1.45 : fx.broccoli > 0 ? 0.62 : 1;
+    const speedWant = (fx.burger > 0 ? 0.72 : 1) * (fx.broccoli > 0 ? 1.35 : 1) * (fx.chilli > 0 ? 1.6 : 1);
+    hero.size += (sizeWant - hero.size) * Math.min(1, dt * 6);
+    speedMul += (speedWant - speedMul) * Math.min(1, dt * 3);
+    const r = R * hero.size;
+
+    if (state === 'play' || state === 'ready') {
+      speed = Math.min(D.speedMax, D.speed0 + dist * (D.speedMax - D.speed0) / D.rampDist) * speedMul;
+      scroll += speed * dt;
+    } else if (state === 'menu') {
+      scroll += 60 * dt;
+    }
+
+    if (state === 'menu' || state === 'ready') {
+      // Hover and flutter while waiting
+      hero.y = (state === 'menu' ? 135 : 120) + Math.sin(t * 4) * 6;
+      hero.vy = Math.cos(t * 4) * 24;
+      if (state === 'menu' && Math.sin(t * 4) > 0.97 && hero.flapT <= 0) hero.flapT = 0.25;
+    } else if (state === 'play') {
+      dist += speed * dt;
+      spawnIn -= speed * dt;
+      if (spawnIn <= 0) spawn();
+      for (const c of columns) c.x -= speed * dt;
+      columns = columns.filter(c => c.x + COL_W > -20);
+
+      // Gravity: a feather makes it gentle, an anvil makes it brutal, a brain freeze turns it upside down
+      const dir = flipped() ? -1 : 1;
+      const g = D.gravity * (fx.feather > 0 ? 0.45 : fx.anvil > 0 ? 1.8 : 1);
+      const maxFall = fx.feather > 0 ? 220 : fx.anvil > 0 ? 650 : D.maxFall;
+      hero.vy += g * dir * dt;
+      hero.vy = Math.max(-maxFall, Math.min(maxFall, hero.vy));
+      if (!flipped()) hero.vy = Math.max(hero.vy, -420);
+      hero.y += hero.vy * dt;
+      if (hero.y < r) { hero.y = r; if (hero.vy < 0) hero.vy = 0; }
+
+      if (hero.y + r - 3 >= GROUND) {
+        if (invuln > 0) { hero.y = GROUND - r + 2; hero.vy = D.flap * 1.2; }
+        else hurt(true);
+      } else if (!fx.ghost && invuln <= 0) {
+        for (const c of columns) if (hits(c)) { hurt(false); break; }
+      }
+
+      // Coins
+      for (const c of coins) {
+        c.x -= speed * dt;
+        const dx = hero.x - c.x, dy = hero.y - c.y, d = Math.hypot(dx, dy);
+        if (fx.magnet > 0 && d < 150) { c.x += dx / d * 320 * dt; c.y += dy / d * 320 * dt; }
+        if (d < r + 7) {
+          c.taken = true;
+          const worth = 10 * D.mult * (fx.chilli > 0 ? 2 : 1);
+          bonus += worth; coinCount++;
+          tone(1320, 0.05, 'square', 0.06); tone(1760, 0.09, 'square', 0.06, null, 0.05);
+          popups.push({ text: '+' + worth, x: c.x, y: c.y - 6, life: 0.6, color: '#ffcc33', size: 10 });
+        }
+      }
+      coins = coins.filter(c => !c.taken && c.x > -20);
+
+      // Power-ups
+      for (const it of items) {
+        it.x -= speed * dt;
+        it.y = it.base + Math.sin(t * 3 + it.ph) * 6;
+        if (Math.hypot(hero.x - it.x, hero.y - it.y) < r + 9) { it.taken = true; eat(it.kind); }
+      }
+      items = items.filter(it => !it.taken && it.x > -20);
+
+      if (state === 'play') {
+        const m = Math.floor(score() / 100);
+        if (m > lastMilestone) {
+          lastMilestone = m;
+          tone(880, 0.08, 'square', 0.08);
+          tone(1320, 0.14, 'square', 0.08, null, 0.08);
+          popups.push({ text: m * 100 + '!', x: W / 2, y: 60, life: 1, color: '#ffcc33', size: 22 });
+        }
+      }
+
+      // Effect sparkle
+      if (fx.chilli > 0 && Math.random() < 0.8) {
+        particles.push({ x: hero.x - r, y: hero.y + (Math.random() - .5) * r, vx: -120 - Math.random() * 80, vy: (Math.random() - .5) * 30,
+          g: -40, life: 0.35, max: 0.35, c: ['#ff3b1a', '#ff9a1a', '#ffe066'][(Math.random() * 3) | 0], s: 3 });
+      }
+      if (fx.icecream > 0 && Math.random() < 0.3) {
+        particles.push({ x: hero.x + (Math.random() - .5) * r * 2, y: hero.y - r, vx: -20, vy: 20,
+          g: 0, life: 0.8, max: 0.8, c: '#ffffff', s: 2 });
+      }
+    } else if (state === 'dead') {
+      deadT += dt;
+      hero.vy += D.gravity * dt;
+      hero.y += hero.vy * dt;
+      hero.rot += dt * 7;
+      if (deadT > 0.6 && over.classList.contains('hidden')) over.classList.remove('hidden');
+    }
+
+    hero.flapT -= dt;
+    if (!hero.dead) hero.rot = Math.max(-0.35, Math.min(0.5, hero.vy / 800));
+
+    // Wobbly spring: stretches on a flap, squashes on a crash, then jiggles back.
+    hero.squishV += ((0 - hero.squish) * 280 - hero.squishV * 6.5) * dt;
+    hero.squish += hero.squishV * dt;
+    hero.squish = Math.max(-1, Math.min(1.2, hero.squish));
+
+    // The top of the head flips open while the shout plays, wider on the loud bits.
+    const level = shoutLevel();
+    const want = hero.dead ? 0.6 : (level > 0 ? 0.15 + level * 0.6 : 0);
+    hero.mouth += (want - hero.mouth) * Math.min(1, dt * (want > hero.mouth ? 30 : 14));
+
+    for (const p of particles) { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+    particles = particles.filter(p => p.life > 0);
+    for (const p of popups) { p.y -= 20 * dt; p.life -= dt; }
+    popups = popups.filter(p => p.life > 0);
+    shake *= 0.88;
+  }
+
+  // ---------- Drawing ----------
+  function ell(x, y, rx, ry, fill, stroke) {
+    ctx.beginPath();
+    ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2);
+    ctx.fillStyle = fill; ctx.fill();
+    if (stroke) { ctx.lineWidth = 1.5; ctx.strokeStyle = stroke; ctx.stroke(); }
+  }
+
+  function poly(pts, fill) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0], pts[1]);
+    for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+    ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+  }
+
+  function text(str, x, y, size, color = '#fff', align = 'center') {
+    ctx.font = `bold ${size}px "Courier New", Courier, monospace`;
+    ctx.textAlign = align; ctx.textBaseline = 'middle';
+    const o = Math.max(1, Math.round(size / 9));
+    ctx.fillStyle = OUT;
+    for (const [dx, dy] of [[-o, 0], [o, 0], [0, -o], [0, o], [o, o], [o * 1.5, o * 1.5]]) ctx.fillText(str, x + dx, y + dy);
+    ctx.fillStyle = color;
+    ctx.fillText(str, x, y);
+  }
+
+  const wrap = (v, m) => ((v % m) + m) % m;
+
+  function drawBackground() {
+    const bands = ['#79c7f2', '#8ad0f5', '#9cd9f7', '#afe2f9', '#c3eafb'];
+    bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 34, W, 34); });
+    ctx.fillStyle = '#c3eafb'; ctx.fillRect(0, 170, W, 10);
+
+    ell(410, 48, 20, 20, '#ffe066');
+    ell(410, 48, 14, 14, '#fff3a8');
+
+    for (const c of clouds) {
+      const x = wrap(c.x - scroll * 0.12, W + 100) - 50, s = c.s;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(x, c.y, 34 * s, 8 * s);
+      ctx.fillRect(x + 6 * s, c.y - 6 * s, 16 * s, 8 * s);
+      ctx.fillRect(x + 16 * s, c.y - 9 * s, 12 * s, 9 * s);
+    }
+
+    for (let i = 0; i < 3; i++) {
+      const x = wrap(i * 190 - scroll * 0.2, W + 160) - 80;
+      ctx.fillStyle = '#5f9e6e';
+      ctx.fillRect(x, 168, 70, 10); ctx.fillRect(x + 12, 160, 44, 10); ctx.fillRect(x + 24, 153, 18, 8);
+    }
+
+    ctx.fillStyle = '#2f86c9'; ctx.fillRect(0, 176, W, GROUND - 176);
+    ctx.fillStyle = '#5aaee6';
+    for (let row = 0; row < 4; row++) {
+      const y = 182 + row * 11, off = scroll * (0.3 + row * 0.1) + row * 17;
+      for (let i = 0; i < 12; i++) ctx.fillRect(wrap(i * 46 - off, W + 46) - 23, y, 12, 2);
+    }
+  }
+
+  function drawSand() {
+    ctx.fillStyle = '#c99b4a'; ctx.fillRect(0, GROUND, W, 3);
+    ctx.fillStyle = '#f0d58c'; ctx.fillRect(0, GROUND + 3, W, H - GROUND - 3);
+    ctx.fillStyle = '#d8b56a';
+    for (let i = 0; i < 16; i++) {
+      const x = wrap(i * 41 - scroll, W + 40) - 20;
+      ctx.fillRect(x, GROUND + 10 + (i % 3) * 10, 4, 2);
+      ctx.fillRect(x + 18, GROUND + 22 + (i % 2) * 12, 2, 2);
+    }
+  }
+
+  function drawBlock(x, y, p) {
+    ctx.fillStyle = p.s; ctx.fillRect(x, y, 16, 16);
+    ctx.fillStyle = p.f; ctx.fillRect(x + 1, y + 1, 14, 14);
+    ctx.fillStyle = p.h; ctx.fillRect(x + 1, y + 1, 14, 2); ctx.fillRect(x + 1, y + 1, 2, 14);
+    ctx.fillStyle = p.s; ctx.fillRect(x + 4, y + 7, 8, 2); ctx.fillRect(x + 7, y + 4, 2, 8);
+  }
+
+  function drawColumns() {
+    for (const c of columns) {
+      const x = Math.round(c.x);
+      // The top part stacks up from its gap edge; the others stack down from theirs, trimmed to fit
+      c.solid.forEach(([y1, y2], i) => {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(x, Math.max(0, y1), COL_W, Math.min(GROUND, y2) - Math.max(0, y1)); ctx.clip();
+        if (i === 0) for (let y = y2 - 16; y > -16; y -= 16) { drawBlock(x, Math.round(y), c.p); drawBlock(x + 16, Math.round(y), c.p); }
+        else for (let y = y1; y < Math.min(GROUND, y2); y += 16) { drawBlock(x, Math.round(y), c.p); drawBlock(x + 16, Math.round(y), c.p); }
+        ctx.restore();
+      });
+    }
+  }
+
+  function drawCoin(x, y) {
+    const w = Math.abs(Math.cos(t * 5 + x * 0.05)) * 6 + 1;
+    ell(x, y, w, 7, '#ffcc33', OUT);
+    if (w > 3) { ctx.fillStyle = '#fff3a0'; ctx.fillRect(x - 1, y - 4, 2, 8); }
+  }
+
+  // Each power-up drawn about 18 game pixels across, centred on (0, 0).
+  const ICONS = {
+    burger() {
+      ell(0, 5, 8, 2.5, '#e3a04a', OUT);
+      ell(0, 2, 8.5, 2.5, '#6b3b1a', OUT);
+      ell(0, -0.5, 9, 1.6, '#5fc04a');
+      ctx.beginPath(); ctx.ellipse(0, -1, 8, 7, 0, Math.PI, 2 * Math.PI); ctx.closePath();
+      ctx.fillStyle = '#f0b050'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+      ctx.fillStyle = '#fff6d8'; ctx.fillRect(-4, -5, 1.5, 1); ctx.fillRect(0, -6.5, 1.5, 1); ctx.fillRect(3.5, -4.5, 1.5, 1);
+    },
+    broccoli() {
+      ctx.fillStyle = '#9ad16b'; ctx.fillRect(-2, 0, 4, 8);
+      ctx.lineWidth = 1.2; ctx.strokeStyle = OUT; ctx.strokeRect(-2, 0, 4, 8);
+      ell(-4.5, -1.5, 4.5, 4.5, '#2e8b3a', OUT);
+      ell(4.5, -1.5, 4.5, 4.5, '#2e8b3a', OUT);
+      ell(0, -5, 5, 5, '#3aa04a', OUT);
+    },
+    shield() {
+      ctx.globalAlpha *= 0.6; ell(0, 0, 8, 8, '#7fd3ff'); ctx.globalAlpha /= 0.6;
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.stroke();
+      ell(-3, -3, 2.2, 1.5, '#ffffff');
+    },
+    magnet() {
+      ctx.lineCap = 'butt';
+      for (const [w, c] of [[6, OUT], [3.5, '#e53935']]) {
+        ctx.lineWidth = w; ctx.strokeStyle = c;
+        ctx.beginPath(); ctx.moveTo(-5, -7); ctx.lineTo(-5, 0); ctx.arc(0, 0, 5, Math.PI, 0, true); ctx.lineTo(5, -7); ctx.stroke();
+      }
+      ctx.fillStyle = '#d0d0d8'; ctx.fillRect(-6.7, -9, 3.4, 3); ctx.fillRect(3.3, -9, 3.4, 3);
+    },
+    chilli() {
+      ctx.save(); ctx.rotate(0.6); ell(0, 1, 3.5, 8, '#e53935', OUT); ell(-1, -2, 1, 3, '#ff8a80'); ctx.restore();
+      ctx.fillStyle = '#3aa04a'; ctx.fillRect(3, -10, 4, 3);
+    },
+    icecream() {
+      poly([-5, 0, 5, 0, 0, 10], '#e0a860');
+      ell(0, -2, 6, 5, '#ff9ec7', OUT);
+      ell(0, -6, 4.5, 4, '#ffffff', OUT);
+      ell(0, -10, 1.6, 1.6, '#e53935');
+    },
+    feather() {
+      ctx.save(); ctx.rotate(-0.6);
+      ell(0, -1, 3.5, 8.5, '#ffffff', OUT);
+      ctx.strokeStyle = '#9090a8'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(0, 10); ctx.stroke();
+      ctx.restore();
+    },
+    anvil() {
+      poly([-9, -6, 8, -6, 8, -2, 3, -2, 3, 2, 7, 2, 7, 6, -7, 6, -7, 2, -3, 2, -3, -2, -6, -2], '#55556a');
+      ctx.fillStyle = '#8a8aa0'; ctx.fillRect(-8, -5, 15, 1.2);
+    },
+    heart() {
+      ctx.beginPath();
+      ctx.moveTo(0, 7);
+      ctx.bezierCurveTo(-11, 0, -8, -10, 0, -4);
+      ctx.bezierCurveTo(8, -10, 11, 0, 0, 7);
+      ctx.closePath();
+      ctx.fillStyle = '#ff4d6d'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+      ell(-3.5, -3, 1.8, 1.2, '#ffb3c1');
+    },
+    ghost() {
+      ctx.beginPath();
+      ctx.moveTo(-7, 7); ctx.lineTo(-7, -1); ctx.arc(0, -1, 7, Math.PI, 0); ctx.lineTo(7, 7);
+      ctx.lineTo(4.5, 4.5); ctx.lineTo(2.3, 7); ctx.lineTo(0, 4.5); ctx.lineTo(-2.3, 7); ctx.lineTo(-4.5, 4.5);
+      ctx.closePath();
+      ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+      ell(-2.5, -1, 1.3, 2, OUT); ell(2.5, -1, 1.3, 2, OUT);
+    },
+  };
+
+  function drawIcon(kind, x, y, s = 1) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ICONS[kind](); ctx.restore();
+  }
+
+  function drawItems() {
+    for (const it of items) {
+      ctx.globalAlpha = 0.35 + Math.sin(t * 6 + it.ph) * 0.1;
+      ell(it.x, it.y, 12, 12, POWERS[it.kind].col);
+      ctx.globalAlpha = 1;
+      drawIcon(it.kind, it.x, it.y);
+    }
+    for (const c of coins) drawCoin(c.x, c.y);
+  }
+
+  // A small cartoon wing on the right side of the face. Mirror it for the left.
+  function drawWing(angle) {
+    ctx.save();
+    ctx.translate(R - 4, -1);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(6, -13, 17, -11);
+    ctx.quadraticCurveTo(15, -7, 17, -5);
+    ctx.quadraticCurveTo(13, -2, 14, 1);
+    ctx.quadraticCurveTo(8, 3, 0, 4);
+    ctx.closePath();
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(5, -4); ctx.quadraticCurveTo(9, -7, 13, -7);
+    ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+  }
+
+  // The head splits at mouth level, a little below the middle of the circle.
+  const CUT = R * 0.3, CUT_A = Math.asin(CUT / R), HINGE_X = -Math.sqrt(R * R - CUT * CUT);
+
+  // One part of the face circle: the top (above the cut) or the bottom.
+  function faceHalf(top) {
+    ctx.save();
+    ctx.beginPath();
+    if (top) ctx.rect(-R - 2, -R - 2, 2 * R + 4, R + 2 + CUT);
+    else ctx.rect(-R - 2, CUT, 2 * R + 4, R + 2 - CUT);
+    ctx.clip();
+    ctx.drawImage(face, -R, -R, 2 * R, 2 * R);
+    if (fx.icecream > 0) { ctx.globalAlpha *= 0.4; ell(0, 0, R, R, '#7fc8ff'); ctx.globalAlpha /= 0.4; }
+    ctx.lineWidth = 1.5; ctx.strokeStyle = OUT;
+    ctx.beginPath();
+    if (hero.mouth > 0.02) {
+      // Draw the part as a closed shape so the cut edge gets a clean line too
+      ctx.arc(0, 0, R, CUT_A, Math.PI - CUT_A, top);
+      ctx.closePath();
+    } else {
+      ctx.arc(0, 0, R, 0, Math.PI * 2);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawHero() {
+    const h = hero, d = h.squish, a = h.mouth;
+    ctx.save();
+    ctx.translate(h.x, h.y);
+    if (fx.ghost > 0) ctx.globalAlpha = 0.45;
+    if (invuln > 0 && Math.floor(t * 12) % 2) ctx.globalAlpha = 0.35;
+
+    if (fx.shield) {
+      const sr = R * h.size + 7 + Math.sin(t * 5);
+      ctx.globalAlpha *= 0.3; ell(0, 0, sr, sr, '#7fd3ff'); ctx.globalAlpha /= 0.3;
+      ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, sr, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    ctx.rotate(h.rot);
+    ctx.scale(h.size * (1 + d * 0.14), h.size * (1 - d * 0.16));
+
+    // Wings beat hard for a moment after each flap, and flutter gently otherwise.
+    // With a brain freeze they beat the other way.
+    const beat = h.flapT > 0
+      ? -0.9 + Math.cos((1 - h.flapT / 0.25) * Math.PI * 2) * 0.9
+      : -0.25 + Math.sin(t * (fx.feather > 0 ? 5 : 9)) * 0.25;
+    const wing = flipped() ? -beat - 0.5 : beat;
+    drawWing(wing);
+    ctx.save(); ctx.scale(-1, 1); drawWing(wing); ctx.restore();
+
+    // The bottom half stays put. The top half flips up, hinged at the back of the head,
+    // with nothing drawn in the gap.
+    faceHalf(false);
+    if (a > 0.02) {
+      ctx.save(); ctx.translate(HINGE_X, CUT); ctx.rotate(-a); ctx.translate(-HINGE_X, -CUT); faceHalf(true); ctx.restore();
+    } else {
+      faceHalf(true);
+    }
+    ctx.restore();
+  }
+
+  function drawHud() {
+    text('SCORE ' + String(score()).padStart(5, '0'), W - 8, 14, 13, '#ffffff', 'right');
+    drawCoin(W - 70, 31);
+    text('x ' + coinCount, W - 60, 31, 11, '#ffcc33', 'left');
+    text('BEST ' + String(best).padStart(5, '0'), 8, 14, 13, '#ffe27a', 'left');
+    for (let i = 0; i < hearts; i++) drawIcon('heart', 102 + i * 13, 14, 0.62);
+
+    // Active power-ups with a bar showing how long is left
+    let x = 16;
+    for (const k of Object.keys(POWERS)) {
+      if (k === 'heart') continue;
+      const left = k === 'shield' ? (fx.shield ? 1 : 0) : fx[k] / POWERS[k].time;
+      if (left <= 0) continue;
+      drawIcon(k, x, 36, 0.8);
+      if (k !== 'shield') {
+        ctx.fillStyle = OUT; ctx.fillRect(x - 9, 47, 18, 4);
+        ctx.fillStyle = POWERS[k].col; ctx.fillRect(x - 8, 48, 16 * left, 2);
+      }
+      x += 24;
+    }
+  }
+
+  function draw() {
+    ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.save();
+    if (shake > 0.3) ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+    drawBackground();
+    drawColumns();
+    drawSand();
+    drawItems();
+    for (const p of particles) {
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.s, p.s);
+    }
+    ctx.globalAlpha = 1;
+    drawHero();
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    if (state === 'menu') {
+      const title = 'NIBLING BOUNCE';
+      const cw = 20;
+      const x0 = W / 2 - (title.length - 1) * cw / 2;
+      [...title].forEach((ch, i) => {
+        text(ch, x0 + i * cw, 34 + Math.sin(t * 5 + i * 0.6) * 5, 32, i < 7 ? '#ffcc33' : '#5fe07a');
+      });
+      if (best) text(D.name + ' best: ' + best, W / 2, 60, 10, '#ffffff');
+    } else {
+      drawHud();
+      for (const p of popups) {
+        ctx.globalAlpha = Math.min(1, p.life * 2);
+        text(p.text, p.x, p.y, p.size, p.color);
+        ctx.globalAlpha = 1;
+      }
+      if (state === 'ready') {
+        text(ctrl === 'flick' ? 'Flick up to flap!' : isTouch ? 'Tap to flap!' : 'Press Up to flap!', W / 2 + 40, 78, 20, '#ffffff');
+        text('Fly through the gaps. Grab coins and snacks!', W / 2 + 40, 102, 11, '#ffe27a');
+      }
+      if (state === 'play' && flipped() && Math.floor(t * 4) % 2) text('UPSIDE DOWN!', W / 2, 44, 13, '#9fe4ff');
+      if (state === 'dead') {
+        text('OUCH!', W / 2, 60, 36, '#ff6b6b');
+        text('You scored ' + score() + ' on ' + D.name, W / 2, 92, 16, '#ffffff');
+        text(coinCount + (coinCount === 1 ? ' coin' : ' coins'), W / 2, 110, 11, '#ffcc33');
+        if (newBest) text('NEW BEST!', W / 2, 126, 14, '#ffcc33');
+      }
+    }
+  }
+
+  // ---------- Loop ----------
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(1 / 30, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // ---------- Input ----------
+  function press(vol) {
+    ensureAudio();
+    if (state === 'ready') { state = 'play'; flap(vol); }
+    else if (state === 'play') flap(vol);
+    else if (state === 'dead' && deadT > 0.6) start();
+  }
+
+  addEventListener('keydown', e => {
+    if (e.code === 'KeyM' && !e.repeat) { setMusic(!musicOn); return; }
+    const up = ['Space', 'ArrowUp', 'KeyW', 'Enter'].includes(e.code);
+    const down = ['ArrowDown', 'KeyS'].includes(e.code);
+    if (!up && !down) return;
+    if (e.target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return;
+    if (e.target.tagName === 'INPUT') return;
+    e.preventDefault();
+    if (e.repeat) return;   // holding a key down doesn't count: tap it!
+    if (down) { if (state === 'play') dive(); return; }
+    if (state === 'menu') start(); else press();
+  });
+
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); press(); });
+
+  // Phone flick: a sharp upward jerk of the phone flaps, and a harder flick shouts louder.
+  // "Up" is worked out from gravity, so it works whichever way the phone is held.
+  let ctrl = 'tap', grav = null, lastFlick = 0, lastMotionAt = 0;
+  const FLICK = 4.5;   // metres per second squared of upward jerk
+  addEventListener('devicemotion', e => {
+    const g = e.accelerationIncludingGravity;
+    if (!g || g.x == null) return;
+    lastMotionAt = performance.now();
+    if (!grav) { grav = { x: g.x, y: g.y, z: g.z }; return; }
+    grav.x += (g.x - grav.x) * 0.08; grav.y += (g.y - grav.y) * 0.08; grav.z += (g.z - grav.z) * 0.08;
+    if (ctrl !== 'flick' || (state !== 'play' && state !== 'ready')) return;
+    const m = Math.hypot(grav.x, grav.y, grav.z) || 1;
+    const up = ((g.x - grav.x) * grav.x + (g.y - grav.y) * grav.y + (g.z - grav.z) * grav.z) / m;
+    const now = performance.now();
+    if (up > FLICK && now - lastFlick > 220) {
+      lastFlick = now;
+      press(Math.min(1, 0.3 + (up - FLICK) / 10));
+    }
+  });
+
+  function setCtrl(mode) {
+    ctrl = mode;
+    store.set('nibling-bounce-ctrl', mode);
+    ctrlBtn.textContent = mode === 'flick' ? 'Controls: Flick' : 'Controls: Tap';
+    $('howTo').textContent = mode === 'flick'
+      ? 'Flick the phone up to flap. Flick harder to shout louder! Tapping still works too.'
+      : 'Tap anywhere to flap. Tap faster to shout louder!';
+  }
+
+  // iPhones only send motion after this is asked during a tap, so it is asked on taps while in flick mode.
+  function askIosMotion() {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      return DeviceMotionEvent.requestPermission().catch(() => 'denied');
+    }
+    return Promise.resolve('granted');
+  }
+
+  // If no motion arrives within a second or so, this phone or app can't do flick: go back to tap.
+  function checkMotion() {
+    const asked = performance.now();
+    setTimeout(() => {
+      if (ctrl === 'flick' && lastMotionAt < asked) {
+        setCtrl('tap');
+        say("Flick doesn't work here, so it stays on Tap. Open the game in the phone's web browser to flick.");
+      }
+    }, 1500);
+  }
+
+  // When the game is hosted on claude.ai, the page has to ask for motion first. Allowing it reloads the page,
+  // so flick mode is saved before asking.
+  let perms = null;
+  try { const p = window.claude && window.claude.use && window.claude.use('permissions'); if (p && p.then) p.then(x => { perms = x; }, () => {}); } catch (e) {}
+
+  if (isTouch && 'DeviceMotionEvent' in window) {
+    ctrlBtn.classList.remove('hidden');
+    if (store.get('nibling-bounce-ctrl') === 'flick') setCtrl('flick');
+  }
+
+  ctrlBtn.addEventListener('click', async () => {
+    ctrlBtn.blur();
+    if (ctrl === 'flick') { setCtrl('tap'); return; }
+    setCtrl('flick');
+    const ios = askIosMotion();
+    if (perms && perms.request) { try { await perms.request(['motion']); } catch (e) {} }
+    if (await ios !== 'granted') { setCtrl('tap'); say('Motion is not allowed, so it stays on Tap.'); return; }
+    checkMotion();
+  });
+
+  // Back in flick mode after a reload: ask again on the first tap and check motion arrives.
+  let motionAsked = false;
+  function flickGesture() {
+    if (ctrl !== 'flick' || motionAsked) return;
+    motionAsked = true;
+    askIosMotion();
+    checkMotion();
+  }
+  playBtn.addEventListener('click', flickGesture);
+  cv.addEventListener('pointerdown', flickGesture);
+
+  function tap(btn, fn) { btn.addEventListener('click', () => { btn.blur(); fn(); }); }
+  tap(recBtn, record);
+  tap(hearBtn, () => playShout(1));
+  tap(playBtn, start);
+  tap($('againBtn'), start);
+  tap($('changeBtn'), toMenu);
+  tap(muteBtn, () => { ensureAudio(); setMusic(!musicOn); });
+  document.querySelectorAll('[data-diff]').forEach(b => tap(b, () => setDiff(b.dataset.diff)));
+  setDiff(diff);
+})();
+</script>
+</body>
+</html>
