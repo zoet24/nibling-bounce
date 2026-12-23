@@ -348,7 +348,7 @@
   // echo: a spooky repeat. every: how many flaps between shouts.
   const VOICES = {
     normal:   { rate: 1.6,  every: 5 },
-    chilli:   { rate: 2.3,  every: 1, cut: 0.4 },
+    chilli:   { rate: 2.3,  every: 5 },
     ghost:    { rate: 1.15, every: 5, echo: true, wobble: [3, 40] },
     anvil:    { rate: 0.6,  every: 5 },
     burger:   { rate: 0.8,  every: 5 },
@@ -358,7 +358,47 @@
   };
   // With more than one power-up, the first in this list sets the voice
   const VOICE_ORDER = ['chilli', 'ghost', 'anvil', 'burger', 'broccoli', 'feather', 'icecream'];
-  const voice = () => VOICES[VOICE_ORDER.find(k => fx[k] > 0) || 'normal'];
+  // More of the same power-up pushes the voice further: deeper for burgers and anvils, higher for the rest
+  const STACK_PITCH = { burger: 0.85, anvil: 0.85, broccoli: 1.15, feather: 1.12, chilli: 1.12 };
+  const voice = () => {
+    const k = VOICE_ORDER.find(k => fx[k] > 0) || 'normal', v = VOICES[k];
+    return STACK_PITCH[k] ? { ...v, rate: v.rate * Math.pow(STACK_PITCH[k], n(k) - 1) } : v;
+  };
+
+  // While the chilli lasts, the word plays over and over, short and high, without stopping.
+  let chilliSrc = null, chilliBoingT = 0;
+  function updateChilliShout(dt) {
+    const on = state === 'play' && fx.chilli > 0;
+    if (!actx) return;
+    const now = actx.currentTime;
+    if (on && shout) {
+      if (!chilliSrc) {
+        if (shoutSrc) { try { shoutSrc.stop(); } catch (e) {} }
+        shoutGain.gain.cancelScheduledValues(now);
+        shoutGain.gain.setValueAtTime(SHOUT_VOL * 0.85, now);
+        chilliSrc = actx.createBufferSource();
+        chilliSrc.buffer = shout;
+        chilliSrc.loop = true;
+        chilliSrc.connect(shoutGain);
+        chilliSrc.start();
+      }
+      chilliSrc.playbackRate.value = voice().rate;
+      shoutUntil = now + 0.1;
+    } else if (on) {
+      // No recording: a rapid stream of boings instead
+      chilliBoingT -= dt;
+      if (chilliBoingT <= 0) {
+        chilliBoingT = 0.16;
+        tone(380 * voice().rate / 1.6, 0.1, 'square', 0.1 * SHOUT_VOL, 1100 * voice().rate / 1.6);
+        shoutUntil = now + 0.12; boingVol = 0.8;
+      }
+    }
+    if (!on && chilliSrc) {
+      try { chilliSrc.stop(); } catch (e) {}
+      chilliSrc = null;
+      shoutUntil = now;
+    }
+  }
 
   let boingVol = 1;
   function playShout(vol = 1) {
@@ -507,8 +547,9 @@
 
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
   // Both step up at each coin cloud along with the game's speed
-  const chaos = () => Math.min(1, gear / 8);
-  const bpm = () => Math.min(260, 118 * Math.pow(gearFactor(), 1.3) * speedMul);
+  // A storm pushes both right up while it lasts
+  const chaos = () => Math.min(1, gear / 8 + (storm > 0 ? 0.7 : 0));
+  const bpm = () => Math.min(280, 118 * Math.pow(gearFactor(), 1.3) * speedMul * (storm > 0 ? 1.25 : 1));
 
   function mNote(m, time, dur, type, vol, detune = 0) {
     const o = actx.createOscillator(), g = actx.createGain();
@@ -609,6 +650,27 @@
     ghost:    { weight: 5,  time: 4, say: 'GHOST MODE!',   col: '#e0e0ff' },
     heart:    { weight: 6,  time: 0, say: '+1 HEART!',     col: '#ff6b8a' },
   };
+  // Eating the same thing again while it's still working stacks it, up to 3 times:
+  // two burgers make you extra big, three make you huge. Ice cream and ghost last longer instead.
+  const MAX_STACK = 3;
+  const STACK_SAY = {
+    burger:   ['BIG & SLOW!', 'BIGGER & SLOWER!', 'MEGA HUGE!'],
+    broccoli: ['TINY & FAST!', 'TINIER & FASTER!', 'TEENY WEENY!'],
+    chilli:   ['HOT HOT HOT! x2 COINS', 'HOTTER! x3 COINS', 'VOLCANO! x4 COINS'],
+    feather:  ['FLOATY!', 'FLOATIER!', 'SUPER FLOATY!'],
+    anvil:    ['HEAVY!', 'HEAVIER!', 'MEGA HEAVY!'],
+    magnet:   ['COIN MAGNET!', 'SUPER MAGNET!', 'MEGA MAGNET!'],
+    icecream: ['BRAIN FREEZE! FLIPPED!', 'DOUBLE BRAIN FREEZE!', 'MEGA BRAIN FREEZE!'],
+    ghost:    ['GHOST MODE!', 'MORE GHOST!', 'SUPER GHOST!'],
+    shield:   ['SHIELD!', 'DOUBLE SHIELD!', 'TRIPLE SHIELD!'],
+  };
+  const EXTENDS = { icecream: true, ghost: true };
+  let stacks = {};
+  // How many of a power-up are working right now (0 when it has run out)
+  const n = k => k === 'shield' ? (stacks.shield || 0) : fx[k] > 0 ? (stacks[k] || 1) : 0;
+  // Picks the value for the current stack: pick('burger', [normal, 1 burger, 2 burgers, 3 burgers])
+  const pick = (k, vals) => vals[Math.min(n(k), vals.length - 1)];
+
   const OPPOSITES = { burger: 'broccoli', broccoli: 'burger', feather: 'anvil', anvil: 'feather' };
 
   function randomPower() {
@@ -665,11 +727,13 @@
 
   function clearFx() {
     fx = { burger: 0, broccoli: 0, shield: false, magnet: 0, chilli: 0, icecream: 0, feather: 0, anvil: 0, ghost: 0 };
+    stacks = {};
   }
 
   function reset() {
     speed = D.speed0; baseSpeed = D.speed0; gear = 0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0; hearts = D.hearts;
     spawnIn = 200; columns = []; coins = []; items = []; particles = []; popups = [];
+    storm = 0; stormNext = STORM_EVERY; flash = 0;
     lastMilestone = 0; newBest = false; shake = 0; lastGapY = 120; colCount = 0; invuln = 0;
     clearFx();
     flapCount = 0;
@@ -710,17 +774,83 @@
   const menuHeroX = () => Math.max(34, (W / 2 - 124) / 2);
 
   const flipped = () => fx.icecream > 0;
+
+  // ---------- Storm ----------
+  // Every 1000 points a storm blows in for 10 seconds: dark sky, rain, lightning,
+  // wilder music, and lots more snacks and coins. Then the sun comes back out.
+  const STORM_EVERY = 1000, STORM_TIME = 10;
+  let storm = 0, stormV = 0, stormNext = STORM_EVERY, flash = 0, boltX = 0, nextBolt = 0;
+  const raindrops = Array.from({ length: 90 }, () => ({ x: Math.random() * MAX_W, y: Math.random() * 270, v: 260 + Math.random() * 120 }));
+
+  function startStorm() {
+    storm = STORM_TIME; nextBolt = 0.6;
+    popups.push({ text: 'STORM!', x: W / 2, y: 70, life: 1.6, color: '#c9d6ff', size: 26 });
+    thunder(0.5);
+  }
+
+  function thunder(vol) {
+    if (!actx) return;
+    const now = actx.currentTime;
+    const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+    s.buffer = noiseBuf; s.loop = true;
+    f.type = 'lowpass'; f.frequency.setValueAtTime(900, now); f.frequency.exponentialRampToValueAtTime(120, now + 1.4);
+    g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol, now + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+    s.connect(f); f.connect(g); g.connect(master);
+    s.start(now); s.stop(now + 1.9);
+  }
+
+  function updateStorm(dt) {
+    if (state === 'play' && score() >= stormNext) { stormNext += STORM_EVERY; startStorm(); }
+    if (state !== 'play' && state !== 'dead') storm = 0;
+    if (state === 'play') storm = Math.max(0, storm - dt);
+    stormV += ((storm > 0 ? 1 : 0) - stormV) * Math.min(1, dt * 2);   // fade the darkness in and out
+    flash = Math.max(0, flash - dt * 3);
+    if (storm > 0.5 && state === 'play') {
+      nextBolt -= dt;
+      if (nextBolt <= 0) {
+        flash = 1; boltX = 40 + Math.random() * (W - 80);
+        nextBolt = 1.2 + Math.random() * 1.8;
+        setTimeout(() => thunder(0.35 + Math.random() * 0.2), 120 + Math.random() * 250);
+      }
+    }
+    for (const d of raindrops) {
+      d.y += d.v * dt; d.x -= (d.v * 0.35 + speed * 0.5) * dt;
+      if (d.y > H) { d.y -= H + 10; d.x = Math.random() * (W + 60); }
+      if (d.x < -10) d.x += W + 20;
+    }
+  }
+
+  function drawStorm() {
+    if (stormV < 0.01) return;
+    // Dark sky over everything except the HUD
+    ctx.globalAlpha = 0.62 * stormV; ctx.fillStyle = '#161a36'; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+    if (flash > 0) {
+      ctx.globalAlpha = flash * 0.55; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = Math.min(1, flash * 1.5);
+      ctx.strokeStyle = '#fff7b0'; ctx.lineWidth = 2.5; ctx.beginPath();
+      let x = boltX, y = 0; ctx.moveTo(x, y);
+      const r = Math.sin(boltX) * 1000;   // the same zigzag for the whole flash
+      for (let i = 1; i <= 6; i++) { y = i * 28; x = boltX + (((r * i) % 1 + 1) % 1 - 0.5) * 34; ctx.lineTo(x, y); }
+      ctx.stroke(); ctx.globalAlpha = 1;
+    }
+    ctx.globalAlpha = 0.55 * stormV; ctx.strokeStyle = '#b8c8ff'; ctx.lineWidth = 1; ctx.beginPath();
+    for (const d of raindrops) { if (d.x > W + 10) continue; ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3, d.y + 9); }
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
   let flapCount = 0;
 
   function flap(vol) {
     const dir = flipped() ? -1 : 1;
-    const mul = fx.feather > 0 ? 0.8 : fx.anvil > 0 ? 1.15 : 1;
+    const mul = pick('feather', [1, 0.8, 0.7, 0.62]) * pick('anvil', [1, 1.15, 1.25, 1.35]);
     hero.vy = D.flap * mul * dir;
     hero.flapT = 0.25;
     hero.squishV -= 10;
     // The shout comes on the first flap and every 5th after it, or every flap with a chilli
     const loud = vol == null ? tapLoudness() : vol;
-    if (flapCount++ % voice().every === 0 || voice().every === 1) playShout(loud);
+    const turn = flapCount++ % voice().every === 0;
+    if (turn && !(fx.chilli > 0)) playShout(loud);   // the chilli has its own non-stop shout
     for (let i = 0; i < 3; i++) {
       particles.push({ x: hero.x - R + Math.random() * 2 * R, y: hero.y + 6 * dir, vx: -30 - Math.random() * 40, vy: (30 + Math.random() * 40) * dir,
         g: 60 * dir, life: 0.5, max: 0.5, c: '#ffffff', s: 2 });
@@ -775,7 +905,8 @@
   }
 
   function popShield() {
-    fx.shield = false;
+    stacks.shield = Math.max(0, (stacks.shield || 0) - 1);
+    fx.shield = stacks.shield > 0;
     invuln = 1.3;
     shake = 5;
     burst(hero.x, hero.y, ['#7fd3ff', '#ffffff'], 14, 220);
@@ -792,11 +923,17 @@
 
   function eat(kind) {
     const p = POWERS[kind];
-    if (OPPOSITES[kind]) fx[OPPOSITES[kind]] = 0;
-    if (kind === 'shield') fx.shield = true;
-    else if (kind === 'heart') hearts = Math.min(MAX_HEARTS, hearts + 1);
-    else fx[kind] = p.time;
-    popup(p.say, p.col, 14);
+    if (OPPOSITES[kind]) { fx[OPPOSITES[kind]] = 0; stacks[OPPOSITES[kind]] = 0; }
+    let say = p.say;
+    if (kind === 'heart') hearts = Math.min(MAX_HEARTS, hearts + 1);
+    else {
+      const was = n(kind);
+      stacks[kind] = Math.min(MAX_STACK, was + 1);
+      if (kind === 'shield') fx.shield = true;
+      else fx[kind] = EXTENDS[kind] && was ? Math.min(p.time * MAX_STACK, fx[kind] + p.time) : p.time;
+      say = STACK_SAY[kind][stacks[kind] - 1];
+    }
+    popup(say, p.col, 14);
     burst(hero.x, hero.y, [p.col, '#ffffff'], 10, 180);
     const good = ['shield', 'magnet', 'broccoli', 'feather', 'ghost', 'chilli', 'heart'].includes(kind);
     if (good) { tone(660, 0.08, 'square', 0.08); tone(990, 0.08, 'square', 0.08, null, 0.07); tone(1320, 0.15, 'square', 0.08, null, 0.14); }
@@ -817,7 +954,7 @@
       for (let i = 0; i < n; i++) {
         coins.push({ x: x0 + i * 22, y: lastGapY + Math.sin(i / (n - 1) * Math.PI * 2) * 40 });
       }
-      if (Math.random() < 0.6) items.push({ x: x0 + n * 22 + 20, base: lastGapY, kind: randomPower(), ph: 0 });
+      if (Math.random() < (storm > 0 ? 1 : 0.6)) items.push({ x: x0 + n * 22 + 20, base: lastGapY, kind: randomPower(), ph: 0 });
       gear++;
       popups.push({ text: 'COIN CLOUD!', x: W / 2, y: 60, life: 1.4, color: '#ffcc33', size: 16 });
       if (gearFactor() < 1.9 || gear === Math.ceil(0.9 / D.gearUp)) {
@@ -871,14 +1008,14 @@
       const cy = (bonusGap.top + bonusGap.bot) / 2;
       for (let i = -1; i <= 1; i++) coins.push({ x: col.x + COL_W / 2 + i * 18, y: cy });
     }
-    if (prev && Math.random() < 0.7) {
+    if (prev && Math.random() < (storm > 0 ? 1 : 0.7)) {
       const x1 = prev.x + COL_W + 16, x2 = col.x - 16, n = 3 + ((Math.random() * 3) | 0);
       for (let i = 0; i < n; i++) {
         const f = (i + 0.5) / n;
         coins.push({ x: x1 + (x2 - x1) * f, y: lastGapY + (y - lastGapY) * f - Math.sin(f * Math.PI) * 14 });
       }
     }
-    if (colCount > 2 && Math.random() < 0.32) {
+    if (colCount > 2 && Math.random() < (storm > 0 ? 0.85 : 0.32)) {
       items.push({ x: col.x + COL_W / 2, base: y, kind: randomPower(), ph: Math.random() * 6 });
     }
 
@@ -903,8 +1040,10 @@
     // Power-up timers and what they do
     for (const k of Object.keys(fx)) if (typeof fx[k] === 'number') fx[k] = Math.max(0, fx[k] - dt);
     invuln = Math.max(0, invuln - dt);
-    const sizeWant = fx.burger > 0 ? 1.45 : fx.broccoli > 0 ? 0.62 : 1;
-    const speedWant = (fx.burger > 0 ? 0.72 : 1) * (fx.broccoli > 0 ? 1.35 : 1) * (fx.chilli > 0 ? 1.6 : 1);
+    updateChilliShout(dt);
+    updateStorm(dt);
+    const sizeWant = pick('burger', [1, 1.45, 1.7, 1.9]) * pick('broccoli', [1, 0.62, 0.48, 0.38]);
+    const speedWant = pick('burger', [1, 0.72, 0.62, 0.55]) * pick('broccoli', [1, 1.35, 1.55, 1.75]) * pick('chilli', [1, 1.6, 1.85, 2.1]);
     hero.size += (sizeWant - hero.size) * Math.min(1, dt * 6);
     speedMul += (speedWant - speedMul) * Math.min(1, dt * 3);
     const r = R * hero.size;
@@ -933,8 +1072,8 @@
 
       // Gravity: a feather makes it gentle, an anvil makes it brutal, a brain freeze turns it upside down
       const dir = flipped() ? -1 : 1;
-      const g = D.gravity * (fx.feather > 0 ? 0.45 : fx.anvil > 0 ? 1.8 : 1);
-      const maxFall = fx.feather > 0 ? 220 : fx.anvil > 0 ? 650 : D.maxFall;
+      const g = D.gravity * pick('feather', [1, 0.45, 0.33, 0.24]) * pick('anvil', [1, 1.8, 2.3, 2.8]);
+      const maxFall = fx.feather > 0 ? pick('feather', [0, 220, 170, 130]) : fx.anvil > 0 ? pick('anvil', [0, 650, 760, 860]) : D.maxFall;
       hero.vy += g * dir * dt;
       hero.vy = Math.max(-maxFall, Math.min(maxFall, hero.vy));
       if (!flipped()) hero.vy = Math.max(hero.vy, -420);
@@ -952,10 +1091,11 @@
       for (const c of coins) {
         c.x -= speed * dt;
         const dx = hero.x - c.x, dy = hero.y - c.y, d = Math.hypot(dx, dy);
-        if (fx.magnet > 0 && d < 150) { c.x += dx / d * 320 * dt; c.y += dy / d * 320 * dt; }
+        const reach = pick('magnet', [0, 150, 230, 320]), pull = pick('magnet', [0, 320, 400, 480]);
+        if (d < reach) { c.x += dx / d * pull * dt; c.y += dy / d * pull * dt; }
         if (d < r + 7) {
           c.taken = true;
-          const worth = 10 * D.mult * (fx.chilli > 0 ? 2 : 1);
+          const worth = 10 * D.mult * (1 + n('chilli'));   // chilli: x2, x3, x4
           bonus += worth; coinCount++;
           tone(1320, 0.05, 'square', 0.06); tone(1760, 0.09, 'square', 0.06, null, 0.05);
           popups.push({ text: '+' + worth, x: c.x, y: c.y - 6, life: 0.6, color: '#ffcc33', size: 10 });
@@ -1299,9 +1439,10 @@
     let x = 16;
     for (const k of Object.keys(POWERS)) {
       if (k === 'heart') continue;
-      const left = k === 'shield' ? (fx.shield ? 1 : 0) : fx[k] / POWERS[k].time;
+      const left = k === 'shield' ? (fx.shield ? 1 : 0) : fx[k] / (POWERS[k].time * (EXTENDS[k] ? n(k) : 1));
       if (left <= 0) continue;
       drawIcon(k, x, 36, 0.8);
+      if (n(k) > 1) text('x' + n(k), x + 9, 30, 8, '#ffffff', 'left');
       if (k !== 'shield') {
         ctx.fillStyle = OUT; ctx.fillRect(x - 9, 47, 18, 4);
         ctx.fillStyle = POWERS[k].col; ctx.fillRect(x - 8, 48, 16 * left, 2);
@@ -1327,6 +1468,7 @@
     drawHero();
     ctx.globalAlpha = 1;
     ctx.restore();
+    drawStorm();
 
     if (state === 'menu') {
       const title = 'NIBLING BOUNCE';
@@ -1352,6 +1494,7 @@
         text('Fly through the gaps. Grab coins and snacks!', hx, 102, 11, '#ffe27a');
       }
       if (state === 'play' && flipped() && Math.floor(t * 4) % 2) text('UPSIDE DOWN!', W / 2, 44, 13, '#9fe4ff');
+      if (state === 'play' && storm > 0) text('STORM ' + Math.ceil(storm), W / 2, flipped() ? 58 : 44, 11, '#c9d6ff');
       if (state === 'dead') {
         text('OUCH!', W / 2, 60, 36, '#ff6b6b');
         text('You scored ' + score() + ' on ' + D.name, W / 2, 92, 16, '#ffffff');
