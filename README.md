@@ -47,7 +47,7 @@ Power-ups stack. Eat the same thing again while it is still working and the effe
 
 ## Storms
 
-Every 1000 points a storm blows in for 10 seconds. The sky goes dark, rain pours, lightning flashes with thunder, the music goes wild, and far more snacks and coins appear. Then the sun comes back out.
+Every 2000 points a storm blows in for 10 seconds. The sky goes dark, rain pours, lightning flashes with thunder, the music goes wild and the blocks shake. A snack appears in every gap and between the columns. Then the sun comes back out.
 
 ## Privacy
 

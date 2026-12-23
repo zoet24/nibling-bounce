@@ -776,9 +776,9 @@
   const flipped = () => fx.icecream > 0;
 
   // ---------- Storm ----------
-  // Every 1000 points a storm blows in for 10 seconds: dark sky, rain, lightning,
+  // Every 2000 points a storm blows in for 10 seconds: dark sky, rain, lightning,
   // wilder music, and lots more snacks and coins. Then the sun comes back out.
-  const STORM_EVERY = 1000, STORM_TIME = 10;
+  const STORM_EVERY = 2000, STORM_TIME = 10;
   let storm = 0, stormV = 0, stormNext = STORM_EVERY, flash = 0, boltX = 0, nextBolt = 0;
   const raindrops = Array.from({ length: 90 }, () => ({ x: Math.random() * MAX_W, y: Math.random() * 270, v: 260 + Math.random() * 120 }));
 
@@ -1015,8 +1015,12 @@
         coins.push({ x: x1 + (x2 - x1) * f, y: lastGapY + (y - lastGapY) * f - Math.sin(f * Math.PI) * 14 });
       }
     }
-    if (colCount > 2 && Math.random() < (storm > 0 ? 0.85 : 0.32)) {
+    if (colCount > 2 && (storm > 0 || Math.random() < 0.32)) {
       items.push({ x: col.x + COL_W / 2, base: y, kind: randomPower(), ph: Math.random() * 6 });
+    }
+    // In a storm there's a snack in every gap and another one between the columns
+    if (storm > 0 && prev) {
+      items.push({ x: (prev.x + COL_W + col.x) / 2, base: (lastGapY + y) / 2 - 20, kind: randomPower(), ph: Math.random() * 6 });
     }
 
     lastGapY = y;
@@ -1241,7 +1245,11 @@
 
   function drawColumns() {
     for (const c of columns) {
-      const x = Math.round(c.x);
+      // In a storm the blocks rattle (only how they look: the gaps stay where they are)
+      const q = stormV * 1.6, k = c.x * 0.37;
+      const x = Math.round(c.x + Math.sin(t * 31 + k) * q);
+      ctx.save();
+      ctx.translate(0, Math.round(Math.sin(t * 27 + k * 1.7) * q));
       // The top part stacks up from its gap edge; the others stack down from theirs, trimmed to fit
       c.solid.forEach(([y1, y2], i) => {
         ctx.save();
@@ -1250,6 +1258,7 @@
         else for (let y = y1; y < Math.min(GROUND, y2); y += 16) { drawBlock(x, Math.round(y), c.p); drawBlock(x + 16, Math.round(y), c.p); }
         ctx.restore();
       });
+      ctx.restore();
     }
   }
 
@@ -1439,8 +1448,8 @@
     let x = 16;
     for (const k of Object.keys(POWERS)) {
       if (k === 'heart') continue;
-      const left = k === 'shield' ? (fx.shield ? 1 : 0) : fx[k] / (POWERS[k].time * (EXTENDS[k] ? n(k) : 1));
-      if (left <= 0) continue;
+      if (!n(k)) continue;
+      const left = k === 'shield' ? 1 : fx[k] / (POWERS[k].time * (EXTENDS[k] ? n(k) : 1));
       drawIcon(k, x, 36, 0.8);
       if (n(k) > 1) text('x' + n(k), x + 9, 30, 8, '#ffffff', 'left');
       if (k !== 'shield') {
