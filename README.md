@@ -6,9 +6,10 @@ Upload a photo, crop your face into a circle, and record a word. Your face grows
 
 ## How to play
 
-- **Computer:** Space or the Up arrow flaps. The Down arrow dives. M turns the music on or off.
+- **Computer:** Space or the Up arrow flaps. The Down arrow dives. M turns the music on or off, and F switches to full screen.
 - **Phone:** tap anywhere to flap. Turn the phone sideways for a bigger screen. The Controls button switches to Flick mode, where you flick the phone upwards to flap.
 - Tap faster, or flick harder, and the shout gets louder.
+- The game stretches to fill the width of any screen. The Full screen button hides the browser bars. iPhones don't allow full screen for web pages, so tap Share, then "Add to Home Screen", and open the game from there instead.
 
 ## Levels
 
