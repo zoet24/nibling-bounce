@@ -1,0 +1,353 @@
+'use strict';
+// Nibling Bounce. The files load in order and share one set of names. This one has drawing the world, the character and the HUD.
+
+// ---------- Drawing ----------
+function ell(x, y, rx, ry, fill, stroke) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2);
+  ctx.fillStyle = fill; ctx.fill();
+  if (stroke) { ctx.lineWidth = 1.5; ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+
+function poly(pts, fill) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
+  ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+}
+
+function text(str, x, y, size, color = '#fff', align = 'center') {
+  ctx.font = `bold ${size}px "Courier New", Courier, monospace`;
+  ctx.textAlign = align; ctx.textBaseline = 'middle';
+  const o = Math.max(1, Math.round(size / 9));
+  ctx.fillStyle = OUT;
+  for (const [dx, dy] of [[-o, 0], [o, 0], [0, -o], [0, o], [o, o], [o * 1.5, o * 1.5]]) ctx.fillText(str, x + dx, y + dy);
+  ctx.fillStyle = color;
+  ctx.fillText(str, x, y);
+}
+
+const wrap = (v, m) => ((v % m) + m) % m;
+
+function drawBackground() {
+  const bands = ['#79c7f2', '#8ad0f5', '#9cd9f7', '#afe2f9', '#c3eafb'];
+  bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 34, W, 34); });
+  ctx.fillStyle = '#c3eafb'; ctx.fillRect(0, 170, W, 10);
+
+  ell(W - 70, 48, 20, 20, '#ffe066');
+  ell(W - 70, 48, 14, 14, '#fff3a8');
+
+  for (const c of clouds) {
+    const x = wrap(c.x - scroll * 0.12, MAX_W + 100) - 50, s = c.s;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x, c.y, 34 * s, 8 * s);
+    ctx.fillRect(x + 6 * s, c.y - 6 * s, 16 * s, 8 * s);
+    ctx.fillRect(x + 16 * s, c.y - 9 * s, 12 * s, 9 * s);
+  }
+
+  // Repeating scenery: enough copies to cover the screen, however wide it is
+  const islands = Math.ceil((W + 160) / 190);
+  for (let i = 0; i < islands; i++) {
+    const x = wrap(i * 190 - scroll * 0.2, islands * 190) - 80;
+    ctx.fillStyle = '#5f9e6e';
+    ctx.fillRect(x, 168, 70, 10); ctx.fillRect(x + 12, 160, 44, 10); ctx.fillRect(x + 24, 153, 18, 8);
+  }
+
+  ctx.fillStyle = '#2f86c9'; ctx.fillRect(0, 176, W, GROUND - 176);
+  ctx.fillStyle = '#5aaee6';
+  for (let row = 0; row < 4; row++) {
+    const y = 182 + row * 11, off = scroll * (0.3 + row * 0.1) + row * 17;
+    const waves = Math.ceil((W + 46) / 46);
+    for (let i = 0; i < waves; i++) ctx.fillRect(wrap(i * 46 - off, waves * 46) - 23, y, 12, 2);
+  }
+}
+
+function drawSand() {
+  ctx.fillStyle = '#c99b4a'; ctx.fillRect(0, GROUND, W, 3);
+  ctx.fillStyle = '#f0d58c'; ctx.fillRect(0, GROUND + 3, W, H - GROUND - 3);
+  ctx.fillStyle = '#d8b56a';
+  const pebbles = Math.ceil((W + 40) / 41);
+  for (let i = 0; i < pebbles; i++) {
+    const x = wrap(i * 41 - scroll, pebbles * 41) - 20;
+    ctx.fillRect(x, GROUND + 10 + (i % 3) * 10, 4, 2);
+    ctx.fillRect(x + 18, GROUND + 22 + (i % 2) * 12, 2, 2);
+  }
+}
+
+function drawBlock(x, y, p) {
+  ctx.fillStyle = p.s; ctx.fillRect(x, y, 16, 16);
+  ctx.fillStyle = p.f; ctx.fillRect(x + 1, y + 1, 14, 14);
+  ctx.fillStyle = p.h; ctx.fillRect(x + 1, y + 1, 14, 2); ctx.fillRect(x + 1, y + 1, 2, 14);
+  ctx.fillStyle = p.s; ctx.fillRect(x + 4, y + 7, 8, 2); ctx.fillRect(x + 7, y + 4, 2, 8);
+}
+
+function drawColumns() {
+  for (const c of columns) {
+    // In a storm the blocks rattle (only how they look: the gaps stay where they are)
+    const q = stormV * 1.6, k = c.x * 0.37;
+    const x = Math.round(c.x + Math.sin(t * 31 + k) * q);
+    ctx.save();
+    ctx.translate(0, Math.round(Math.sin(t * 27 + k * 1.7) * q));
+    // The top part stacks up from its gap edge; the others stack down from theirs, trimmed to fit
+    c.solid.forEach(([y1, y2], i) => {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x, Math.max(0, y1), COL_W, Math.min(GROUND, y2) - Math.max(0, y1)); ctx.clip();
+      if (i === 0) for (let y = y2 - 16; y > -16; y -= 16) { drawBlock(x, Math.round(y), c.p); drawBlock(x + 16, Math.round(y), c.p); }
+      else for (let y = y1; y < Math.min(GROUND, y2); y += 16) { drawBlock(x, Math.round(y), c.p); drawBlock(x + 16, Math.round(y), c.p); }
+      ctx.restore();
+    });
+    ctx.restore();
+  }
+}
+
+function drawCoin(x, y) {
+  const w = Math.abs(Math.cos(t * 5 + x * 0.05)) * 6 + 1;
+  ell(x, y, w, 7, '#ffcc33', OUT);
+  if (w > 3) { ctx.fillStyle = '#fff3a0'; ctx.fillRect(x - 1, y - 4, 2, 8); }
+}
+
+// Each power-up drawn about 18 game pixels across, centred on (0, 0).
+const ICONS = {
+  burger() {
+    ell(0, 5, 8, 2.5, '#e3a04a', OUT);
+    ell(0, 2, 8.5, 2.5, '#6b3b1a', OUT);
+    ell(0, -0.5, 9, 1.6, '#5fc04a');
+    ctx.beginPath(); ctx.ellipse(0, -1, 8, 7, 0, Math.PI, 2 * Math.PI); ctx.closePath();
+    ctx.fillStyle = '#f0b050'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+    ctx.fillStyle = '#fff6d8'; ctx.fillRect(-4, -5, 1.5, 1); ctx.fillRect(0, -6.5, 1.5, 1); ctx.fillRect(3.5, -4.5, 1.5, 1);
+  },
+  broccoli() {
+    ctx.fillStyle = '#9ad16b'; ctx.fillRect(-2, 0, 4, 8);
+    ctx.lineWidth = 1.2; ctx.strokeStyle = OUT; ctx.strokeRect(-2, 0, 4, 8);
+    ell(-4.5, -1.5, 4.5, 4.5, '#2e8b3a', OUT);
+    ell(4.5, -1.5, 4.5, 4.5, '#2e8b3a', OUT);
+    ell(0, -5, 5, 5, '#3aa04a', OUT);
+  },
+  shield() {
+    ctx.globalAlpha *= 0.6; ell(0, 0, 8, 8, '#7fd3ff'); ctx.globalAlpha /= 0.6;
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.stroke();
+    ell(-3, -3, 2.2, 1.5, '#ffffff');
+  },
+  magnet() {
+    ctx.lineCap = 'butt';
+    for (const [w, c] of [[6, OUT], [3.5, '#e53935']]) {
+      ctx.lineWidth = w; ctx.strokeStyle = c;
+      ctx.beginPath(); ctx.moveTo(-5, -7); ctx.lineTo(-5, 0); ctx.arc(0, 0, 5, Math.PI, 0, true); ctx.lineTo(5, -7); ctx.stroke();
+    }
+    ctx.fillStyle = '#d0d0d8'; ctx.fillRect(-6.7, -9, 3.4, 3); ctx.fillRect(3.3, -9, 3.4, 3);
+  },
+  chilli() {
+    ctx.save(); ctx.rotate(0.6); ell(0, 1, 3.5, 8, '#e53935', OUT); ell(-1, -2, 1, 3, '#ff8a80'); ctx.restore();
+    ctx.fillStyle = '#3aa04a'; ctx.fillRect(3, -10, 4, 3);
+  },
+  icecream() {
+    poly([-5, 0, 5, 0, 0, 10], '#e0a860');
+    ell(0, -2, 6, 5, '#ff9ec7', OUT);
+    ell(0, -6, 4.5, 4, '#ffffff', OUT);
+    ell(0, -10, 1.6, 1.6, '#e53935');
+  },
+  feather() {
+    ctx.save(); ctx.rotate(-0.6);
+    ell(0, -1, 3.5, 8.5, '#ffffff', OUT);
+    ctx.strokeStyle = '#9090a8'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(0, 10); ctx.stroke();
+    ctx.restore();
+  },
+  anvil() {
+    poly([-9, -6, 8, -6, 8, -2, 3, -2, 3, 2, 7, 2, 7, 6, -7, 6, -7, 2, -3, 2, -3, -2, -6, -2], '#55556a');
+    ctx.fillStyle = '#8a8aa0'; ctx.fillRect(-8, -5, 15, 1.2);
+  },
+  heart() {
+    ctx.beginPath();
+    ctx.moveTo(0, 7);
+    ctx.bezierCurveTo(-11, 0, -8, -10, 0, -4);
+    ctx.bezierCurveTo(8, -10, 11, 0, 0, 7);
+    ctx.closePath();
+    ctx.fillStyle = '#ff4d6d'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+    ell(-3.5, -3, 1.8, 1.2, '#ffb3c1');
+  },
+  ghost() {
+    ctx.beginPath();
+    ctx.moveTo(-7, 7); ctx.lineTo(-7, -1); ctx.arc(0, -1, 7, Math.PI, 0); ctx.lineTo(7, 7);
+    ctx.lineTo(4.5, 4.5); ctx.lineTo(2.3, 7); ctx.lineTo(0, 4.5); ctx.lineTo(-2.3, 7); ctx.lineTo(-4.5, 4.5);
+    ctx.closePath();
+    ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+    ell(-2.5, -1, 1.3, 2, OUT); ell(2.5, -1, 1.3, 2, OUT);
+  },
+};
+
+function drawIcon(kind, x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ICONS[kind](); ctx.restore();
+}
+
+function drawItems() {
+  for (const it of items) {
+    ctx.globalAlpha = 0.35 + Math.sin(t * 6 + it.ph) * 0.1;
+    ell(it.x, it.y, 12, 12, POWERS[it.kind].col);
+    ctx.globalAlpha = 1;
+    drawIcon(it.kind, it.x, it.y);
+  }
+  for (const c of coins) drawCoin(c.x, c.y);
+}
+
+// A small cartoon wing on the right side of the face. Mirror it for the left.
+function drawWing(angle) {
+  ctx.save();
+  ctx.translate(R - 4, -1);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(6, -13, 17, -11);
+  ctx.quadraticCurveTo(15, -7, 17, -5);
+  ctx.quadraticCurveTo(13, -2, 14, 1);
+  ctx.quadraticCurveTo(8, 3, 0, 4);
+  ctx.closePath();
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(5, -4); ctx.quadraticCurveTo(9, -7, 13, -7);
+  ctx.lineWidth = 1; ctx.stroke();
+  ctx.restore();
+}
+
+// The head splits at mouth level, a little below the middle of the circle.
+const CUT = R * 0.3, CUT_A = Math.asin(CUT / R), HINGE_X = -Math.sqrt(R * R - CUT * CUT);
+
+// One part of the face circle: the top (above the cut) or the bottom.
+function faceHalf(top) {
+  ctx.save();
+  ctx.beginPath();
+  if (top) ctx.rect(-R - 2, -R - 2, 2 * R + 4, R + 2 + CUT);
+  else ctx.rect(-R - 2, CUT, 2 * R + 4, R + 2 - CUT);
+  ctx.clip();
+  ctx.drawImage(face, -R, -R, 2 * R, 2 * R);
+  if (fx.icecream > 0) { ctx.globalAlpha *= 0.4; ell(0, 0, R, R, '#7fc8ff'); ctx.globalAlpha /= 0.4; }
+  ctx.lineWidth = 1.5; ctx.strokeStyle = OUT;
+  ctx.beginPath();
+  if (hero.mouth > 0.02) {
+    // Draw the part as a closed shape so the cut edge gets a clean line too
+    ctx.arc(0, 0, R, CUT_A, Math.PI - CUT_A, top);
+    ctx.closePath();
+  } else {
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawHero() {
+  const h = hero, d = h.squish, a = h.mouth;
+  ctx.save();
+  ctx.translate(h.x, h.y);
+  if (fx.ghost > 0) ctx.globalAlpha = 0.45;
+  if (invuln > 0 && Math.floor(t * 12) % 2) ctx.globalAlpha = 0.35;
+
+  if (fx.shield) {
+    const sr = R * h.size + 7 + Math.sin(t * 5);
+    ctx.globalAlpha *= 0.3; ell(0, 0, sr, sr, '#7fd3ff'); ctx.globalAlpha /= 0.3;
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, sr, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  ctx.rotate(h.rot);
+  ctx.scale(h.size * (1 + d * 0.14), h.size * (1 - d * 0.16));
+
+  // Wings beat hard for a moment after each flap, and flutter gently otherwise.
+  // With a brain freeze they beat the other way.
+  const beat = h.flapT > 0
+    ? -0.9 + Math.cos((1 - h.flapT / 0.25) * Math.PI * 2) * 0.9
+    : -0.25 + Math.sin(t * (fx.feather > 0 ? 5 : 9)) * 0.25;
+  const wing = flipped() ? -beat - 0.5 : beat;
+  drawWing(wing);
+  ctx.save(); ctx.scale(-1, 1); drawWing(wing); ctx.restore();
+
+  // The bottom half stays put. The top half flips up, hinged at the back of the head,
+  // with nothing drawn in the gap.
+  faceHalf(false);
+  if (a > 0.02) {
+    ctx.save(); ctx.translate(HINGE_X, CUT); ctx.rotate(-a); ctx.translate(-HINGE_X, -CUT); faceHalf(true); ctx.restore();
+  } else {
+    faceHalf(true);
+  }
+  ctx.restore();
+}
+
+function drawHud() {
+  text('SCORE ' + String(score()).padStart(5, '0'), W - 8, 14, 13, '#ffffff', 'right');
+  drawCoin(W - 70, 31);
+  text('x ' + coinCount, W - 60, 31, 11, '#ffcc33', 'left');
+  text('BEST ' + String(best).padStart(5, '0'), 8, 14, 13, '#ffe27a', 'left');
+  // Hearts sit next to BEST, or under the coins on narrow screens where the top buttons would cover them
+  const heartsFit = 102 + hearts * 13 < W / 2 - 80;
+  for (let i = 0; i < hearts; i++) {
+    if (heartsFit) drawIcon('heart', 102 + i * 13, 14, 0.62);
+    else drawIcon('heart', W - 14 - i * 13, 47, 0.62);
+  }
+
+  // Active power-ups with a bar showing how long is left
+  let x = 16;
+  for (const k of Object.keys(POWERS)) {
+    if (k === 'heart') continue;
+    if (!n(k)) continue;
+    const left = k === 'shield' ? 1 : fx[k] / (POWERS[k].time * (EXTENDS[k] ? n(k) : 1));
+    drawIcon(k, x, 36, 0.8);
+    if (n(k) > 1) text('x' + n(k), x + 9, 30, 8, '#ffffff', 'left');
+    if (k !== 'shield') {
+      ctx.fillStyle = OUT; ctx.fillRect(x - 9, 47, 18, 4);
+      ctx.fillStyle = POWERS[k].col; ctx.fillRect(x - 8, 48, 16 * left, 2);
+    }
+    x += 24;
+  }
+}
+
+function draw() {
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.save();
+  if (shake > 0.3) ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+  drawBackground();
+  drawColumns();
+  drawSand();
+  drawItems();
+  for (const p of particles) {
+    ctx.globalAlpha = Math.max(0, p.life / p.max);
+    ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.s, p.s);
+  }
+  ctx.globalAlpha = 1;
+  drawHero();
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  drawStorm();
+
+  if (state === 'menu') {
+    const title = 'NIBLING BOUNCE';
+    const cw = 20;
+    const x0 = W / 2 - (title.length - 1) * cw / 2;
+    [...title].forEach((ch, i) => {
+      text(ch, x0 + i * cw, 34 + Math.sin(t * 5 + i * 0.6) * 5, 32, i < 7 ? '#ffcc33' : '#5fe07a');
+    });
+    if (lastGame) {
+      text('You scored ' + lastGame.score + '!' + (lastGame.newBest ? '  NEW BEST!' : '   ' + D.name + ' best: ' + best),
+        W / 2, 60, 10, lastGame.newBest ? '#ffcc33' : '#ffffff');
+    } else if (best) text(D.name + ' best: ' + best, W / 2, 60, 10, '#ffffff');
+  } else {
+    drawHud();
+    for (const p of popups) {
+      ctx.globalAlpha = Math.min(1, p.life * 2);
+      text(p.text, p.x, p.y, p.size, p.color);
+      ctx.globalAlpha = 1;
+    }
+    if (state === 'ready') {
+      const hx = Math.min(W / 2 + 40, W - 165);
+      text(ctrl === 'flick' ? 'Flick up to flap!' : isTouch ? 'Tap to flap!' : 'Press Up to flap!', hx, 78, 20, '#ffffff');
+      text('Fly through the gaps. Grab coins and snacks!', hx, 102, 11, '#ffe27a');
+    }
+    if (state === 'play' && flipped() && Math.floor(t * 4) % 2) text('UPSIDE DOWN!', W / 2, 44, 13, '#9fe4ff');
+    if (state === 'play' && storm > 0) text('STORM ' + Math.ceil(storm), W / 2, flipped() ? 58 : 44, 11, '#c9d6ff');
+    if (state === 'dead') {
+      text('OUCH!', W / 2, 60, 36, '#ff6b6b');
+      text('You scored ' + score() + ' on ' + D.name, W / 2, 92, 16, '#ffffff');
+      text(coinCount + (coinCount === 1 ? ' coin' : ' coins'), W / 2, 110, 11, '#ffcc33');
+      if (newBest) text('NEW BEST!', W / 2, 126, 14, '#ffcc33');
+    }
+  }
+}

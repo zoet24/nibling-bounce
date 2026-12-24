@@ -1,0 +1,40 @@
+'use strict';
+// Nibling Bounce. The files load in order and share one set of names. This one has screen size, shared helpers and saved settings.
+
+// ---------- Setup ----------
+// The world is 480 x 270 game pixels, drawn 3x so photos stay sharp.
+// The height is always 270 game pixels. The width stretches to match the screen's shape,
+// so the game fills the screen: wider screens just see more sky ahead.
+const H = 270, SCALE = 3, GROUND = 226, MIN_W = 360, MAX_W = 1400;
+let W = 480;
+const R = 18;                 // radius of the face circle at normal size
+const OUT = '#2b1d14';
+const $ = id => document.getElementById(id);
+const cv = $('game'), ctx = cv.getContext('2d');
+cv.height = H * SCALE;
+const stage = $('stage'), menu = $('menu'), crop = $('crop');
+const recBtn = $('recBtn'), hearBtn = $('hearBtn'), playBtn = $('playBtn'), statusEl = $('status');
+const muteBtn = $('muteBtn'), ctrlBtn = $('ctrlBtn');
+const isTouch = matchMedia('(pointer: coarse)').matches;
+
+function fit() {
+  const hint = $('rotate').offsetHeight ? $('rotate').offsetHeight + 16 : 0;
+  const vw = innerWidth, vh = innerHeight - hint;
+  W = Math.round(Math.max(MIN_W, Math.min(MAX_W, H * vw / vh)));
+  if (cv.width !== W * SCALE) cv.width = W * SCALE;
+  const s = Math.min(vw / W, vh / H);
+  stage.style.width = W * s + 'px';
+  stage.style.height = H * s + 'px';
+  stage.style.fontSize = (H * s / 24) + 'px';
+}
+addEventListener('resize', fit);
+addEventListener('orientationchange', () => setTimeout(fit, 200));
+fit();
+
+if (isTouch) $('howTo').textContent = 'Tap anywhere to flap. Tap faster to shout louder!';
+
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+};
+let best = 0;   // per difficulty: set once the difficulty is known

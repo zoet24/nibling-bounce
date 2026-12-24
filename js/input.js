@@ -1,0 +1,169 @@
+'use strict';
+// Nibling Bounce. The files load in order and share one set of names. This one has keys, taps, phone flicks, buttons and full screen.
+
+// ---------- Input ----------
+function press(vol) {
+  ensureAudio();
+  if (state === 'ready') { state = 'play'; flap(vol); }
+  else if (state === 'play') flap(vol);
+  else if (state === 'dead' && deadT > 0.8) toMenu();
+}
+
+addEventListener('keydown', e => {
+  if (e.code === 'KeyM' && !e.repeat) { setMusic(!musicOn); return; }
+  const up = ['Space', 'ArrowUp', 'KeyW', 'Enter'].includes(e.code);
+  const down = ['ArrowDown', 'KeyS'].includes(e.code);
+  if (!up && !down) return;
+  if (e.target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return;
+  if (e.target.tagName === 'INPUT') return;
+  e.preventDefault();
+  if (e.repeat) return;   // holding a key down doesn't count: tap it!
+  if (down) { if (state === 'play') dive(); return; }
+  if (state === 'menu') { if (menuT > 0.8) start(); } else press();
+});
+
+cv.addEventListener('pointerdown', e => { e.preventDefault(); press(); });
+
+// Phone flick: a sharp upward jerk of the phone flaps, and a harder flick shouts louder.
+// "Up" is worked out from gravity, so it works whichever way the phone is held.
+let ctrl = 'tap', grav = null, lastFlick = 0, lastMotionAt = 0;
+const FLICK = 4.5;   // metres per second squared of upward jerk
+addEventListener('devicemotion', e => {
+  const g = e.accelerationIncludingGravity;
+  if (!g || g.x == null) return;
+  lastMotionAt = performance.now();
+  if (!grav) { grav = { x: g.x, y: g.y, z: g.z }; return; }
+  grav.x += (g.x - grav.x) * 0.08; grav.y += (g.y - grav.y) * 0.08; grav.z += (g.z - grav.z) * 0.08;
+  if (ctrl !== 'flick' || (state !== 'play' && state !== 'ready')) return;
+  const m = Math.hypot(grav.x, grav.y, grav.z) || 1;
+  const up = ((g.x - grav.x) * grav.x + (g.y - grav.y) * grav.y + (g.z - grav.z) * grav.z) / m;
+  const now = performance.now();
+  if (up > FLICK && now - lastFlick > 220) {
+    lastFlick = now;
+    press(Math.min(1, 0.3 + (up - FLICK) / 10));
+  }
+});
+
+function setCtrl(mode) {
+  ctrl = mode;
+  store.set('nibling-bounce-ctrl', mode);
+  ctrlBtn.textContent = mode === 'flick' ? 'Controls: Flick' : 'Controls: Tap';
+  $('howTo').textContent = mode === 'flick'
+    ? 'Flick the phone up to flap. Flick harder to shout louder! Tapping still works too.'
+    : 'Tap anywhere to flap. Tap faster to shout louder!';
+}
+
+// iPhones only send motion after this is asked during a tap, so it is asked on taps while in flick mode.
+function askIosMotion() {
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    return DeviceMotionEvent.requestPermission().catch(() => 'denied');
+  }
+  return Promise.resolve('granted');
+}
+
+// If no motion arrives within a second or so, this phone or app can't do flick: go back to tap.
+function checkMotion() {
+  const asked = performance.now();
+  setTimeout(() => {
+    if (ctrl === 'flick' && lastMotionAt < asked) {
+      setCtrl('tap');
+      say("Flick doesn't work here, so it stays on Tap. Open the game in the phone's web browser to flick.");
+    }
+  }, 1500);
+}
+
+// When the game is hosted on claude.ai, the page has to ask for motion first. Allowing it reloads the page,
+// so flick mode is saved before asking.
+let perms = null;
+try { const p = window.claude && window.claude.use && window.claude.use('permissions'); if (p && p.then) p.then(x => { perms = x; }, () => {}); } catch (e) {}
+
+if (isTouch && 'DeviceMotionEvent' in window) {
+  ctrlBtn.classList.remove('hidden');
+  if (store.get('nibling-bounce-ctrl') === 'flick') setCtrl('flick');
+}
+
+ctrlBtn.addEventListener('click', async () => {
+  ctrlBtn.blur();
+  if (ctrl === 'flick') { setCtrl('tap'); return; }
+  setCtrl('flick');
+  const ios = askIosMotion();
+  if (perms && perms.request) { try { await perms.request(['motion']); } catch (e) {} }
+  if (await ios !== 'granted') { setCtrl('tap'); say('Motion is not allowed, so it stays on Tap.'); return; }
+  checkMotion();
+});
+
+// Back in flick mode after a reload: ask again on the first tap and check motion arrives.
+let motionAsked = false;
+function flickGesture() {
+  if (ctrl !== 'flick' || motionAsked) return;
+  motionAsked = true;
+  askIosMotion();
+  checkMotion();
+}
+playBtn.addEventListener('click', flickGesture);
+cv.addEventListener('pointerdown', flickGesture);
+
+function tap(btn, fn) { btn.addEventListener('click', () => { btn.blur(); fn(); }); }
+tap(recBtn, record);
+tap(hearBtn, () => playShout(1));
+tap(playBtn, start);
+tap(muteBtn, () => { ensureAudio(); setMusic(!musicOn); });
+
+// ---------- Full screen ----------
+// iPhones can't put a web page in full screen, so there the button explains the home-screen trick instead.
+const fsBtn = $('fsBtn'), root = document.documentElement, toastEl = $('toast');
+const canFs = !!(root.requestFullscreen || root.webkitRequestFullscreen);
+const isIPhone = /iPhone|iPod/.test(navigator.userAgent);
+const fsOn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+let toastTimer = null;
+
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 6000);
+}
+
+function toggleFullscreen() {
+  if (fsOn()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  if (!canFs) {
+    toast(isIPhone
+      ? 'iPhones can\'t do full screen for web pages. Tap Share, then "Add to Home Screen", and open the game from there.'
+      : 'Full screen isn\'t available in this browser.');
+    return;
+  }
+  try {
+    const p = (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+    Promise.resolve(p).then(() => {
+      // Phones that allow it stay sideways while in full screen
+      try { const l = screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'); if (l && l.catch) l.catch(() => {}); } catch (e) {}
+    }, () => toast('Full screen isn\'t allowed here. Try opening the game in its own browser tab.'));
+  } catch (e) { toast('Full screen isn\'t allowed here. Try opening the game in its own browser tab.'); }
+  // Some embedded views neither allow nor refuse: say so if nothing has happened after a moment
+  setTimeout(() => { if (!fsOn()) toast('Full screen didn\'t start. Try opening the game in its own browser tab.'); }, 1500);
+}
+
+function updateFs() {
+  fsBtn.innerHTML = fsOn() ? '&#x26F6; Exit full screen' : '&#x26F6; Full screen';
+  setTimeout(fit, 100);
+}
+document.addEventListener('fullscreenchange', updateFs);
+document.addEventListener('webkitfullscreenchange', updateFs);
+if (navigator.standalone) fsBtn.classList.add('hidden');   // already opened from the home screen
+tap(fsBtn, toggleFullscreen);
+addEventListener('keydown', e => {
+  if (e.code === 'KeyF' && !e.repeat && e.target.tagName !== 'INPUT') toggleFullscreen();
+});
+document.querySelectorAll('[data-diff]').forEach(b => tap(b, () => setDiff(b.dataset.diff)));
+setDiff(diff);
+
+// ---------- Loop ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(1 / 30, (now - last) / 1000);
+  last = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

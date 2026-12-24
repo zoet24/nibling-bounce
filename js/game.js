@@ -1,0 +1,528 @@
+'use strict';
+// Nibling Bounce. The files load in order and share one set of names. This one has power-ups, difficulty, storms, spawning and the update loop.
+
+// ---------- Power-ups ----------
+// weight: how often it turns up. time: seconds it lasts (the shield lasts until it pops).
+const POWERS = {
+  burger:   { weight: 14, time: 7, say: 'BIG & SLOW!',   col: '#ffcc33' },
+  broccoli: { weight: 14, time: 7, say: 'TINY & FAST!',  col: '#5fe07a' },
+  shield:   { weight: 10, time: 0, say: 'SHIELD!',       col: '#7fd3ff' },
+  magnet:   { weight: 10, time: 8, say: 'COIN MAGNET!',  col: '#ff6b6b' },
+  chilli:   { weight: 9,  time: 4, say: 'HOT HOT HOT! x2 COINS', col: '#ff7a1a' },
+  icecream: { weight: 9,  time: 5, say: 'BRAIN FREEZE! FLIPPED!', col: '#9fe4ff' },
+  feather:  { weight: 9,  time: 6, say: 'FLOATY!',       col: '#ffffff' },
+  anvil:    { weight: 8,  time: 5, say: 'HEAVY!',        col: '#b0b0c0' },
+  ghost:    { weight: 5,  time: 4, say: 'GHOST MODE!',   col: '#e0e0ff' },
+  heart:    { weight: 6,  time: 0, say: '+1 HEART!',     col: '#ff6b8a' },
+};
+// Eating the same thing again while it's still working stacks it, up to 3 times:
+// two burgers make you extra big, three make you huge. Ice cream and ghost last longer instead.
+const MAX_STACK = 3;
+const STACK_SAY = {
+  burger:   ['BIG & SLOW!', 'BIGGER & SLOWER!', 'MEGA HUGE!'],
+  broccoli: ['TINY & FAST!', 'TINIER & FASTER!', 'TEENY WEENY!'],
+  chilli:   ['HOT HOT HOT! x2 COINS', 'HOTTER! x3 COINS', 'VOLCANO! x4 COINS'],
+  feather:  ['FLOATY!', 'FLOATIER!', 'SUPER FLOATY!'],
+  anvil:    ['HEAVY!', 'HEAVIER!', 'MEGA HEAVY!'],
+  magnet:   ['COIN MAGNET!', 'SUPER MAGNET!', 'MEGA MAGNET!'],
+  icecream: ['BRAIN FREEZE! FLIPPED!', 'DOUBLE BRAIN FREEZE!', 'MEGA BRAIN FREEZE!'],
+  ghost:    ['GHOST MODE!', 'MORE GHOST!', 'SUPER GHOST!'],
+  shield:   ['SHIELD!', 'DOUBLE SHIELD!', 'TRIPLE SHIELD!'],
+};
+const EXTENDS = { icecream: true, ghost: true };
+let stacks = {};
+// How many of a power-up are working right now (0 when it has run out)
+const n = k => k === 'shield' ? (stacks.shield || 0) : fx[k] > 0 ? (stacks[k] || 1) : 0;
+// Picks the value for the current stack: pick('burger', [normal, 1 burger, 2 burgers, 3 burgers])
+const pick = (k, vals) => vals[Math.min(n(k), vals.length - 1)];
+
+const OPPOSITES = { burger: 'broccoli', broccoli: 'burger', feather: 'anvil', anvil: 'feather' };
+
+function randomPower() {
+  const total = Object.values(POWERS).reduce((a, p) => a + p.weight, 0);
+  let r = Math.random() * total;
+  for (const [k, p] of Object.entries(POWERS)) { r -= p.weight; if (r <= 0) return k; }
+  return 'burger';
+}
+
+// ---------- Game state ----------
+// Flappy-style: each tap flaps you up a bit, gravity pulls you down quickly.
+// Each difficulty sets the physics, how wide the gaps are, how fast it speeds up,
+// how many hearts you get and how much every point is worth.
+//   gap0 / gapMin: gap size at the start / at its tightest, reached after rampDist of flying
+//   space: extra distance between columns   twoGap: chance a column has a second, tighter gap
+//   gearUp: how much faster the game gets at each coin cloud (0.08 is 8% faster each time)
+const DIFFS = {
+  easy:   { name: 'Easy',   hearts: 5, mult: 1, gravity: 850,  flap: -275, maxFall: 340, speed0: 100, gearUp: 0.06,
+            gap0: 138, gapMin: 112, rampDist: 14000, space: 165, twoGap: 0.35 },
+  medium: { name: 'Medium', hearts: 3, mult: 2, gravity: 1000, flap: -290, maxFall: 400, speed0: 108, gearUp: 0.08,
+            gap0: 120, gapMin: 94,  rampDist: 11000, space: 140, twoGap: 0.3 },
+  hard:   { name: 'Hard',   hearts: 1, mult: 3, gravity: 1100, flap: -300, maxFall: 430, speed0: 115, gearUp: 0.1,
+            gap0: 108, gapMin: 80,  rampDist: 8000,  space: 125, twoGap: 0.2 },
+};
+// gear counts the coin clouds passed. Each one makes the game, the scenery and the music faster,
+// up to 1.9 times the starting speed.
+let gear = 0, baseSpeed = 100;
+const gearFactor = () => Math.min(1.9, 1 + D.gearUp * gear);
+let diff = DIFFS[store.get('nibling-bounce-diff')] ? store.get('nibling-bounce-diff') : 'easy';
+let D = DIFFS[diff];
+const bestKey = () => 'nibling-bounce-best-' + diff;
+best = +store.get(bestKey()) || 0;
+
+const COL_W = 32, MAX_HEARTS = 5;
+const BREATHER_EVERY = 9;   // every 9th column is swapped for open sky full of coins
+let state = 'menu', t = 0, scroll = 0;
+let speed = 115, speedMul = 1, dist = 0, bonus = 0, coinCount = 0, hearts = 3;
+let spawnIn = 200, columns = [], coins = [], items = [], particles = [], popups = [];
+let deadT = 0, shake = 0, lastMilestone = 0, newBest = false, lastGapY = 120, colCount = 0;
+let fx = {}, invuln = 0;
+
+// hero.y is the centre of the face. size: 1 normal, bigger after burgers, smaller after broccoli.
+// squish is the body's wobble: above 0 it squashes flat, below 0 it stretches tall.
+const hero = { x: 110, y: 120, vy: 0, size: 1, squish: 0, squishV: 0, dead: false, rot: 0, mouth: 0, flapT: 0 };
+
+const PALETTES = [
+  { f: '#d9822b', h: '#f2a85a', s: '#7a3e10' },   // crate
+  { f: '#9a9aaa', h: '#c8c8d6', s: '#4e4e60' },   // stone
+  { f: '#e0566a', h: '#ff8a9a', s: '#7a1e2c' },   // red brick
+];
+
+// Spread over the widest screen; on narrower ones the scroll wraps them round
+const clouds = Array.from({ length: 15 }, (_, i) => ({ x: i * 100 + Math.random() * 40, y: 18 + Math.random() * 60, s: 1 + Math.random() }));
+
+function clearFx() {
+  fx = { burger: 0, broccoli: 0, shield: false, magnet: 0, chilli: 0, icecream: 0, feather: 0, anvil: 0, ghost: 0 };
+  stacks = {};
+}
+
+function reset() {
+  speed = D.speed0; baseSpeed = D.speed0; gear = 0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0; hearts = D.hearts;
+  spawnIn = 200; columns = []; coins = []; items = []; particles = []; popups = [];
+  storm = 0; stormNext = STORM_EVERY; flash = 0;
+  lastMilestone = 0; newBest = false; shake = 0; lastGapY = 120; colCount = 0; invuln = 0;
+  clearFx();
+  flapCount = 0;
+  Object.assign(hero, { x: 110, y: 120, vy: 0, size: 1, dead: false, rot: 0, squish: 0, squishV: 0, mouth: 0, flapT: 0 });
+}
+
+// Medium counts every point twice and Hard three times, coins included.
+const score = () => Math.floor(dist / 10) * D.mult + bonus;
+
+function setDiff(k) {
+  diff = k; D = DIFFS[k];
+  store.set('nibling-bounce-diff', k);
+  best = +store.get(bestKey()) || 0;
+  document.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('on', b.dataset.diff === k));
+  reset();
+}
+
+function start() {
+  if (recording || !crop.classList.contains('hidden')) return;
+  ensureAudio();
+  menu.classList.add('hidden');
+  reset();
+  state = 'ready';
+  startMusic();
+}
+
+// After a crash the game goes back to the start screen, which shows the last score,
+// so players can change face, shout or difficulty before the next go.
+let lastGame = null, menuT = 0;
+function toMenu() {
+  if (state === 'dead') lastGame = { score: score(), coins: coinCount, newBest };
+  menu.classList.remove('hidden');
+  stopMusic();
+  reset();
+  state = 'menu'; menuT = 0;
+}
+// On the start screen the character hovers in the space left of the centred menu
+const menuHeroX = () => Math.max(34, (W / 2 - 124) / 2);
+
+const flipped = () => fx.icecream > 0;
+
+// ---------- Storm ----------
+// Every 2000 points a storm blows in for 10 seconds: dark sky, rain, lightning,
+// wilder music, and lots more snacks and coins. Then the sun comes back out.
+const STORM_EVERY = 2000, STORM_TIME = 10;
+let storm = 0, stormV = 0, stormNext = STORM_EVERY, flash = 0, boltX = 0, nextBolt = 0;
+const raindrops = Array.from({ length: 90 }, () => ({ x: Math.random() * MAX_W, y: Math.random() * 270, v: 260 + Math.random() * 120 }));
+
+function startStorm() {
+  storm = STORM_TIME; nextBolt = 0.6;
+  popups.push({ text: 'STORM!', x: W / 2, y: 70, life: 1.6, color: '#c9d6ff', size: 26 });
+  thunder(0.5);
+}
+
+function thunder(vol) {
+  if (!actx) return;
+  const now = actx.currentTime;
+  const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  s.buffer = noiseBuf; s.loop = true;
+  f.type = 'lowpass'; f.frequency.setValueAtTime(900, now); f.frequency.exponentialRampToValueAtTime(120, now + 1.4);
+  g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol, now + 0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
+  s.connect(f); f.connect(g); g.connect(master);
+  s.start(now); s.stop(now + 1.9);
+}
+
+function updateStorm(dt) {
+  if (state === 'play' && score() >= stormNext) { stormNext += STORM_EVERY; startStorm(); }
+  if (state !== 'play' && state !== 'dead') storm = 0;
+  if (state === 'play') storm = Math.max(0, storm - dt);
+  stormV += ((storm > 0 ? 1 : 0) - stormV) * Math.min(1, dt * 2);   // fade the darkness in and out
+  flash = Math.max(0, flash - dt * 3);
+  if (storm > 0.5 && state === 'play') {
+    nextBolt -= dt;
+    if (nextBolt <= 0) {
+      flash = 1; boltX = 40 + Math.random() * (W - 80);
+      nextBolt = 1.2 + Math.random() * 1.8;
+      setTimeout(() => thunder(0.35 + Math.random() * 0.2), 120 + Math.random() * 250);
+    }
+  }
+  for (const d of raindrops) {
+    d.y += d.v * dt; d.x -= (d.v * 0.35 + speed * 0.5) * dt;
+    if (d.y > H) { d.y -= H + 10; d.x = Math.random() * (W + 60); }
+    if (d.x < -10) d.x += W + 20;
+  }
+}
+
+function drawStorm() {
+  if (stormV < 0.01) return;
+  // Dark sky over everything except the HUD
+  ctx.globalAlpha = 0.62 * stormV; ctx.fillStyle = '#161a36'; ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = 1;
+  if (flash > 0) {
+    ctx.globalAlpha = flash * 0.55; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = Math.min(1, flash * 1.5);
+    ctx.strokeStyle = '#fff7b0'; ctx.lineWidth = 2.5; ctx.beginPath();
+    let x = boltX, y = 0; ctx.moveTo(x, y);
+    const r = Math.sin(boltX) * 1000;   // the same zigzag for the whole flash
+    for (let i = 1; i <= 6; i++) { y = i * 28; x = boltX + (((r * i) % 1 + 1) % 1 - 0.5) * 34; ctx.lineTo(x, y); }
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  ctx.globalAlpha = 0.55 * stormV; ctx.strokeStyle = '#b8c8ff'; ctx.lineWidth = 1; ctx.beginPath();
+  for (const d of raindrops) { if (d.x > W + 10) continue; ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3, d.y + 9); }
+  ctx.stroke(); ctx.globalAlpha = 1;
+}
+let flapCount = 0;
+
+function flap(vol) {
+  const dir = flipped() ? -1 : 1;
+  const mul = pick('feather', [1, 0.8, 0.7, 0.62]) * pick('anvil', [1, 1.15, 1.25, 1.35]);
+  hero.vy = D.flap * mul * dir;
+  hero.flapT = 0.25;
+  hero.squishV -= 10;
+  // The shout comes on the first flap and every 5th after it, or every flap with a chilli
+  const loud = vol == null ? tapLoudness() : vol;
+  const turn = flapCount++ % voice().every === 0;
+  if (turn && !(fx.chilli > 0)) playShout(loud);   // the chilli has its own non-stop shout
+  for (let i = 0; i < 3; i++) {
+    particles.push({ x: hero.x - R + Math.random() * 2 * R, y: hero.y + 6 * dir, vx: -30 - Math.random() * 40, vy: (30 + Math.random() * 40) * dir,
+      g: 60 * dir, life: 0.5, max: 0.5, c: '#ffffff', s: 2 });
+  }
+}
+
+function dive() {
+  hero.vy = 330 * (flipped() ? -1 : 1);
+  hero.squishV -= 6;
+}
+
+function burst(x, y, colours, n, power = 260) {
+  for (let i = 0; i < n; i++) {
+    particles.push({ x, y, vx: (Math.random() - .5) * power, vy: -Math.random() * power,
+      g: 500, life: 1, max: 1, c: colours[i % colours.length], s: 3 });
+  }
+}
+
+function die() {
+  state = 'dead';
+  deadT = 0;
+  hero.dead = true;
+  hero.vy = -200;
+  hero.squishV += 30;
+  shake = 9;
+  burst(hero.x, hero.y, ['#ffcc33', '#5fe07a', '#ff6b6b', '#2fb4ff', '#ffffff'], 20, 280);
+  stopMusic();
+  tone(520, 0.45, 'square', 0.12, 90);
+  tone(392, 0.2, 'triangle', 0.15, null, 0.5);
+  tone(330, 0.2, 'triangle', 0.15, null, 0.72);
+  tone(262, 0.5, 'triangle', 0.15, null, 0.94);
+  if (score() > best) {
+    best = score(); newBest = true;
+    store.set(bestKey(), best);
+  }
+}
+
+// A crash: the shield takes it first, then a heart. The last heart ends the game.
+// After losing a heart you flash and can fly through blocks for a moment.
+function hurt(onGround) {
+  if (fx.shield) popShield();
+  else if (hearts > 1) {
+    hearts--;
+    invuln = 1.6;
+    shake = 7;
+    hero.squishV += 25;
+    burst(hero.x, hero.y, ['#ff4d6d', '#ffffff'], 12, 220);
+    tone(300, 0.25, 'square', 0.12, 120);
+    popup(hearts === 1 ? 'LAST HEART!' : 'OUCH! ' + hearts + ' HEARTS LEFT', '#ff6b6b', 13);
+  } else { die(); return; }
+  if (onGround) { hero.y = GROUND - R * hero.size + 2; hero.vy = D.flap * 1.2; }
+}
+
+function popShield() {
+  stacks.shield = Math.max(0, (stacks.shield || 0) - 1);
+  fx.shield = stacks.shield > 0;
+  invuln = 1.3;
+  shake = 5;
+  burst(hero.x, hero.y, ['#7fd3ff', '#ffffff'], 14, 220);
+  tone(900, 0.15, 'square', 0.1, 300);
+  popup('POP!', '#7fd3ff');
+}
+
+// Messages stack up so two pick-ups at once don't print on top of each other.
+function popup(text, color = '#ffcc33', size = 16) {
+  const stacked = popups.filter(p => p.big && p.life > 0.5).length;
+  const y = Math.max(70, Math.min(GROUND - 20, hero.y - R * hero.size - 10)) - stacked * 16;
+  popups.push({ text, x: Math.min(W - 110, Math.max(110, hero.x + 60)), y, life: 1.1, color, size, big: true });
+}
+
+function eat(kind) {
+  const p = POWERS[kind];
+  if (OPPOSITES[kind]) { fx[OPPOSITES[kind]] = 0; stacks[OPPOSITES[kind]] = 0; }
+  let say = p.say;
+  if (kind === 'heart') hearts = Math.min(MAX_HEARTS, hearts + 1);
+  else {
+    const was = n(kind);
+    stacks[kind] = Math.min(MAX_STACK, was + 1);
+    if (kind === 'shield') fx.shield = true;
+    else fx[kind] = EXTENDS[kind] && was ? Math.min(p.time * MAX_STACK, fx[kind] + p.time) : p.time;
+    say = STACK_SAY[kind][stacks[kind] - 1];
+  }
+  popup(say, p.col, 14);
+  burst(hero.x, hero.y, [p.col, '#ffffff'], 10, 180);
+  const good = ['shield', 'magnet', 'broccoli', 'feather', 'ghost', 'chilli', 'heart'].includes(kind);
+  if (good) { tone(660, 0.08, 'square', 0.08); tone(990, 0.08, 'square', 0.08, null, 0.07); tone(1320, 0.15, 'square', 0.08, null, 0.14); }
+  else { tone(330, 0.12, 'square', 0.09, 200); tone(220, 0.2, 'square', 0.09, 120, 0.1); }
+}
+
+// A column of blocks with one or two gaps to fly through.
+// A two-gap column has a wide safe gap and a tight one with a line of coins in it.
+// Coins sometimes trail between columns, power-ups float in some of the gaps,
+// and every so often a breather of open sky full of coins replaces a column.
+function spawn() {
+  const level = Math.min(1, dist / D.rampDist);
+  colCount++;
+  const prev = columns[columns.length - 1];
+
+  if (colCount > 3 && colCount % BREATHER_EVERY === 0) {
+    const n = 12, x0 = W + 20;
+    for (let i = 0; i < n; i++) {
+      coins.push({ x: x0 + i * 22, y: lastGapY + Math.sin(i / (n - 1) * Math.PI * 2) * 40 });
+    }
+    if (Math.random() < (storm > 0 ? 1 : 0.6)) items.push({ x: x0 + n * 22 + 20, base: lastGapY, kind: randomPower(), ph: 0 });
+    gear++;
+    popups.push({ text: 'COIN CLOUD!', x: W / 2, y: 60, life: 1.4, color: '#ffcc33', size: 16 });
+    if (gearFactor() < 1.9 || gear === Math.ceil(0.9 / D.gearUp)) {
+      popups.push({ text: 'SPEED UP!', x: W / 2, y: 80, life: 1.4, color: '#ff6b6b', size: 14 });
+      tone(523, 0.08, 'square', 0.08); tone(659, 0.08, 'square', 0.08, null, 0.08); tone(784, 0.15, 'square', 0.08, null, 0.16);
+    }
+    spawnIn = n * 22 + 120 + D.space;
+    return;
+  }
+
+  const gap = D.gap0 - (D.gap0 - D.gapMin) * level;
+  let y, gaps, bonusGap = null;
+
+  // Sometimes: a safe gap plus a tight bonus gap, with a wall of a block and a half between.
+  // The safe gap shrinks a little so both fit, and it stays within reach of the last one.
+  if (colCount > 2 && Math.random() < D.twoGap) {
+    const EDGE = 16, WALL = 24, room = GROUND - 2 * EDGE;
+    const tight = Math.max(52, Math.min(60, gap * 0.5));
+    const safe = Math.min(gap, room - WALL - tight);
+    const free = room - safe - WALL - tight;
+    const orders = Math.random() < 0.5 ? ['above', 'below'] : ['below', 'above'];
+    for (const order of orders) {
+      // Where the safe gap's centre can be for this order, before checking it is reachable
+      const lo = EDGE + (order === 'above' ? tight + WALL : 0) + safe / 2;
+      const a = Math.max(lo, lastGapY - 85), b = Math.min(lo + free, lastGapY + 85);
+      if (a > b) continue;
+      y = a + Math.random() * (b - a);
+      const s = { top: y - safe / 2, bot: y + safe / 2 };
+      bonusGap = order === 'above' ? { top: s.top - WALL - tight, bot: s.top - WALL } : { top: s.bot + WALL, bot: s.bot + WALL + tight };
+      gaps = [s, bonusGap].sort((p, q) => p.top - q.top);
+      break;
+    }
+  }
+  if (!gaps) {
+    const margin = 22 + gap / 2;
+    y = margin + Math.random() * (GROUND - 2 * margin);
+    y = Math.max(lastGapY - 85, Math.min(lastGapY + 85, y));   // never a move too big to make
+    gaps = [{ top: y - gap / 2, bot: y + gap / 2 }];
+  }
+
+  // The solid parts of the column are whatever isn't a gap
+  const solid = [];
+  let from = -100;
+  for (const g of gaps) { solid.push([from, g.top]); from = g.bot; }
+  solid.push([from, GROUND + 100]);
+
+  const col = { x: W + 10, solid, p: PALETTES[(Math.random() * PALETTES.length) | 0] };
+  columns.push(col);
+
+  if (bonusGap) {
+    const cy = (bonusGap.top + bonusGap.bot) / 2;
+    for (let i = -1; i <= 1; i++) coins.push({ x: col.x + COL_W / 2 + i * 18, y: cy });
+  }
+  if (prev && Math.random() < (storm > 0 ? 1 : 0.7)) {
+    const x1 = prev.x + COL_W + 16, x2 = col.x - 16, n = 3 + ((Math.random() * 3) | 0);
+    for (let i = 0; i < n; i++) {
+      const f = (i + 0.5) / n;
+      coins.push({ x: x1 + (x2 - x1) * f, y: lastGapY + (y - lastGapY) * f - Math.sin(f * Math.PI) * 14 });
+    }
+  }
+  if (colCount > 2 && (storm > 0 || Math.random() < 0.32)) {
+    items.push({ x: col.x + COL_W / 2, base: y, kind: randomPower(), ph: Math.random() * 6 });
+  }
+  // In a storm there's a snack in every gap and another one between the columns
+  if (storm > 0 && prev) {
+    items.push({ x: (prev.x + COL_W + col.x) / 2, base: (lastGapY + y) / 2 - 20, kind: randomPower(), ph: Math.random() * 6 });
+  }
+
+  lastGapY = y;
+  spawnIn = COL_W + D.space - level * 25 + Math.random() * 40;
+}
+
+function circleHitsRect(cx, cy, r, x1, y1, x2, y2) {
+  const nx = Math.max(x1, Math.min(cx, x2)), ny = Math.max(y1, Math.min(cy, y2));
+  return (cx - nx) ** 2 + (cy - ny) ** 2 < r * r;
+}
+
+function hits(c) {
+  const r = R * hero.size - 3;   // a little smaller than the face, to be kind
+  return c.solid.some(([y1, y2]) => circleHitsRect(hero.x, hero.y, r, c.x + 1, y1 + 1, c.x + COL_W - 1, y2 - 1));
+}
+
+// ---------- Update ----------
+function update(dt) {
+  t += dt;
+
+  // Power-up timers and what they do
+  for (const k of Object.keys(fx)) if (typeof fx[k] === 'number') fx[k] = Math.max(0, fx[k] - dt);
+  invuln = Math.max(0, invuln - dt);
+  updateChilliShout(dt);
+  updateStorm(dt);
+  const sizeWant = pick('burger', [1, 1.45, 1.7, 1.9]) * pick('broccoli', [1, 0.62, 0.48, 0.38]);
+  const speedWant = pick('burger', [1, 0.72, 0.62, 0.55]) * pick('broccoli', [1, 1.35, 1.55, 1.75]) * pick('chilli', [1, 1.6, 1.85, 2.1]);
+  hero.size += (sizeWant - hero.size) * Math.min(1, dt * 6);
+  speedMul += (speedWant - speedMul) * Math.min(1, dt * 3);
+  const r = R * hero.size;
+
+  if (state === 'play' || state === 'ready') {
+    baseSpeed += (D.speed0 * gearFactor() - baseSpeed) * Math.min(1, dt * 1.5);   // ease into each new gear
+    speed = baseSpeed * speedMul;
+    scroll += speed * dt;
+  } else if (state === 'menu') {
+    scroll += 60 * dt;
+    menuT += dt;
+    hero.x = menuHeroX();
+  }
+
+  if (state === 'menu' || state === 'ready') {
+    // Hover and flutter while waiting
+    hero.y = (state === 'menu' ? 135 : 120) + Math.sin(t * 4) * 6;
+    hero.vy = Math.cos(t * 4) * 24;
+    if (state === 'menu' && Math.sin(t * 4) > 0.97 && hero.flapT <= 0) hero.flapT = 0.25;
+  } else if (state === 'play') {
+    dist += speed * dt;
+    spawnIn -= speed * dt;
+    if (spawnIn <= 0) spawn();
+    for (const c of columns) c.x -= speed * dt;
+    columns = columns.filter(c => c.x + COL_W > -20);
+
+    // Gravity: a feather makes it gentle, an anvil makes it brutal, a brain freeze turns it upside down
+    const dir = flipped() ? -1 : 1;
+    const g = D.gravity * pick('feather', [1, 0.45, 0.33, 0.24]) * pick('anvil', [1, 1.8, 2.3, 2.8]);
+    const maxFall = fx.feather > 0 ? pick('feather', [0, 220, 170, 130]) : fx.anvil > 0 ? pick('anvil', [0, 650, 760, 860]) : D.maxFall;
+    hero.vy += g * dir * dt;
+    hero.vy = Math.max(-maxFall, Math.min(maxFall, hero.vy));
+    if (!flipped()) hero.vy = Math.max(hero.vy, -420);
+    hero.y += hero.vy * dt;
+    if (hero.y < r) { hero.y = r; if (hero.vy < 0) hero.vy = 0; }
+
+    if (hero.y + r - 3 >= GROUND) {
+      if (invuln > 0) { hero.y = GROUND - r + 2; hero.vy = D.flap * 1.2; }
+      else hurt(true);
+    } else if (!fx.ghost && invuln <= 0) {
+      for (const c of columns) if (hits(c)) { hurt(false); break; }
+    }
+
+    // Coins
+    for (const c of coins) {
+      c.x -= speed * dt;
+      const dx = hero.x - c.x, dy = hero.y - c.y, d = Math.hypot(dx, dy);
+      const reach = pick('magnet', [0, 150, 230, 320]), pull = pick('magnet', [0, 320, 400, 480]);
+      if (d < reach) { c.x += dx / d * pull * dt; c.y += dy / d * pull * dt; }
+      if (d < r + 7) {
+        c.taken = true;
+        const worth = 10 * D.mult * (1 + n('chilli'));   // chilli: x2, x3, x4
+        bonus += worth; coinCount++;
+        tone(1320, 0.05, 'square', 0.06); tone(1760, 0.09, 'square', 0.06, null, 0.05);
+        popups.push({ text: '+' + worth, x: c.x, y: c.y - 6, life: 0.6, color: '#ffcc33', size: 10 });
+      }
+    }
+    coins = coins.filter(c => !c.taken && c.x > -20);
+
+    // Power-ups
+    for (const it of items) {
+      it.x -= speed * dt;
+      it.y = it.base + Math.sin(t * 3 + it.ph) * 6;
+      if (Math.hypot(hero.x - it.x, hero.y - it.y) < r + 9) { it.taken = true; eat(it.kind); }
+    }
+    items = items.filter(it => !it.taken && it.x > -20);
+
+    if (state === 'play') {
+      const m = Math.floor(score() / 100);
+      if (m > lastMilestone) {
+        lastMilestone = m;
+        tone(880, 0.08, 'square', 0.08);
+        tone(1320, 0.14, 'square', 0.08, null, 0.08);
+        popups.push({ text: m * 100 + '!', x: W / 2, y: 60, life: 1, color: '#ffcc33', size: 22 });
+      }
+    }
+
+    // Effect sparkle
+    if (fx.chilli > 0 && Math.random() < 0.8) {
+      particles.push({ x: hero.x - r, y: hero.y + (Math.random() - .5) * r, vx: -120 - Math.random() * 80, vy: (Math.random() - .5) * 30,
+        g: -40, life: 0.35, max: 0.35, c: ['#ff3b1a', '#ff9a1a', '#ffe066'][(Math.random() * 3) | 0], s: 3 });
+    }
+    if (fx.icecream > 0 && Math.random() < 0.3) {
+      particles.push({ x: hero.x + (Math.random() - .5) * r * 2, y: hero.y - r, vx: -20, vy: 20,
+        g: 0, life: 0.8, max: 0.8, c: '#ffffff', s: 2 });
+    }
+  } else if (state === 'dead') {
+    deadT += dt;
+    hero.vy += D.gravity * dt;
+    hero.y += hero.vy * dt;
+    hero.rot += dt * 7;
+    if (deadT > 2.2) toMenu();
+  }
+
+  hero.flapT -= dt;
+  if (!hero.dead) hero.rot = Math.max(-0.35, Math.min(0.5, hero.vy / 800));
+
+  // Wobbly spring: stretches on a flap, squashes on a crash, then jiggles back.
+  hero.squishV += ((0 - hero.squish) * 280 - hero.squishV * 6.5) * dt;
+  hero.squish += hero.squishV * dt;
+  hero.squish = Math.max(-1, Math.min(1.2, hero.squish));
+
+  // The top of the head flips open while the shout plays, wider on the loud bits.
+  const level = shoutLevel();
+  const want = hero.dead ? 0.6 : (level > 0 ? 0.15 + level * 0.6 : 0);
+  hero.mouth += (want - hero.mouth) * Math.min(1, dt * (want > hero.mouth ? 30 : 14));
+
+  for (const p of particles) { p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+  particles = particles.filter(p => p.life > 0);
+  for (const p of popups) { p.y -= 20 * dt; p.life -= dt; }
+  popups = popups.filter(p => p.life > 0);
+  shake *= 0.88;
+}
