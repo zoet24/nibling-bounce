@@ -2,7 +2,33 @@
 
 A retro flying game where your own face is the hero. Play it at https://zoet24.github.io/nibling-bounce/.
 
-Upload a photo, crop your face into a circle, and record a word. Your face grows little wings, and every flap shouts your word in a squeaky voice while the top of your head flips open. Fly through the gaps in the block columns, grab coins and snacks, and see how far you get.
+Take or choose a photo, crop your face into a circle, and record a word. Your face grows little wings, and every flap shouts your word in a squeaky voice while the top of your head flips open. Fly through the gaps in the block columns, grab coins and snacks, and see how far you get.
+
+## Players
+
+Each player on the start screen keeps their own name, face, shout, crash sound, look, coins and best scores. Tap a face to switch players, or tap New to add one. Customise opens three tabs:
+
+- **Me:** your name, a photo (Take opens the camera, Choose picks a saved photo), your flap shout and a sound for when you crash.
+- **Body:** your size, your wings and the wing colour.
+- **Style:** a hat, a face accessory, a cape and a trail. Drag the face accessory on the picture to move it.
+
+| Size | What it does |
+|---|---|
+| Small | Fits through gaps more easily and flies a little faster, but has one less heart |
+| Medium | A good all-rounder |
+| Large | Harder to squeeze through gaps, but slower, with one extra heart and a longer reach for coins |
+
+| Wings | What they do |
+|---|---|
+| Small | Lots of little flaps with gentle gravity, so you have more control |
+| Medium | A good all-rounder |
+| Big | Every flap lifts you a long way, but big wings slow you down |
+
+Some styles unlock as a player collects coins over all their games: the eye patch at 75 coins, the purple cape and the bubble trail at 50, the crown at 150, the rainbow trail at 200 and the gold cape at 250.
+
+## Leaderboard
+
+The Leaderboard button shows the top 10 scores for each level, with the player's face and the size and wings they flew with. After each game you see your score and where it landed. The leaderboard is kept on each device, so players compete with whoever else plays on the same phone, tablet or laptop.
 
 ## How to play
 
@@ -22,7 +48,7 @@ Upload a photo, crop your face into a circle, and record a word. Your face grows
 
 Some columns have a wide safe gap and a tight gap full of coins. Every ninth column is open sky with a cloud of coins. After each coin cloud the game shifts up a gear: the blocks, the scenery and the music all get faster, up to 1.9 times the starting speed.
 
-After a crash the game returns to the start screen and shows your score, so the next player can change the face, the shout or the level.
+After a crash you see your score and the leaderboard, then go back to the start screen so the next player can take a turn.
 
 ## Power-ups
 
@@ -51,8 +77,14 @@ Every 2000 points a storm blows in for 10 seconds. The sky goes dark, rain pours
 
 ## Privacy
 
-Your photo and recording never leave your device. The game saves the cropped face and best scores in your own browser only.
+Photos and recordings never leave the device. The game saves players, faces, sounds and scores in the browser on that device only. Clearing the browser's site data deletes them.
 
 ## Running it locally
 
-The whole game is one file, `index.html`, with no build step. Open it in a browser to play. The microphone needs a secure page, so recording works on the GitHub Pages site or on `localhost`, and may not work when you open the file directly.
+There is no build step. `index.html` loads `css/style.css` and the scripts in `js/` in order, and the scripts share one set of names. Serve the folder and open it in a browser:
+
+```
+python3 -m http.server 8765
+```
+
+Then go to http://localhost:8765. The microphone and camera need a secure page, so they work on the GitHub Pages site or on `localhost`, but not when you open the file directly.

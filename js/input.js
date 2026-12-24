@@ -6,11 +6,14 @@ function press(vol) {
   ensureAudio();
   if (state === 'ready') { state = 'play'; flap(vol); }
   else if (state === 'play') flap(vol);
-  else if (state === 'dead' && deadT > 0.8) toMenu();
+  else if (state === 'dead' && view === 'results' && deadT > 1.6) toMenu();   // a short pause so mashing doesn't skip the results
 }
 
 addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
   if (e.code === 'KeyM' && !e.repeat) { setMusic(!musicOn); return; }
+  // Escape goes back to the start screen from the other screens
+  if (e.code === 'Escape' && (view === 'custom' || view === 'board')) { showScreen('menu'); return; }
   const up = ['Space', 'ArrowUp', 'KeyW', 'Enter'].includes(e.code);
   const down = ['ArrowDown', 'KeyS'].includes(e.code);
   if (!up && !down) return;
@@ -19,7 +22,7 @@ addEventListener('keydown', e => {
   e.preventDefault();
   if (e.repeat) return;   // holding a key down doesn't count: tap it!
   if (down) { if (state === 'play') dive(); return; }
-  if (state === 'menu') { if (menuT > 0.8) start(); } else press();
+  if (state === 'menu') { if (menuT > 0.8 && view === 'menu') start(); } else press();
 });
 
 cv.addEventListener('pointerdown', e => { e.preventDefault(); press(); });
@@ -67,7 +70,7 @@ function checkMotion() {
   setTimeout(() => {
     if (ctrl === 'flick' && lastMotionAt < asked) {
       setCtrl('tap');
-      say("Flick doesn't work here, so it stays on Tap. Open the game in the phone's web browser to flick.");
+      toast("Flick doesn't work here, so it stays on Tap. Open the game in the phone's web browser to flick.");
     }
   }, 1500);
 }
@@ -88,7 +91,7 @@ ctrlBtn.addEventListener('click', async () => {
   setCtrl('flick');
   const ios = askIosMotion();
   if (perms && perms.request) { try { await perms.request(['motion']); } catch (e) {} }
-  if (await ios !== 'granted') { setCtrl('tap'); say('Motion is not allowed, so it stays on Tap.'); return; }
+  if (await ios !== 'granted') { setCtrl('tap'); toast('Motion is not allowed, so it stays on Tap.'); return; }
   checkMotion();
 });
 
@@ -104,9 +107,38 @@ playBtn.addEventListener('click', flickGesture);
 cv.addEventListener('pointerdown', flickGesture);
 
 function tap(btn, fn) { btn.addEventListener('click', () => { btn.blur(); fn(); }); }
-tap(recBtn, record);
-tap(hearBtn, () => playShout(1));
 tap(playBtn, start);
+
+// Start screen
+tap($('customBtn'), () => openCustom('me'));
+tap($('boardBtn'), openBoard);
+
+// Customise
+document.querySelectorAll('#custom .tabs button').forEach(b => tap(b, () => setTab(b.dataset.tab)));
+tap($('takeBtn'), takePhoto);
+tap($('chooseBtn'), () => $('fileIn').click());
+tap($('recBtn'), () => record('shout'));
+tap($('recCrashBtn'), () => record('crash'));
+tap($('hearBtn'), () => playShout(1));
+tap($('hearCrashBtn'), playCrash);
+tap($('delBtn'), deletePlayer);
+tap($('custDone'), () => { if (!recording) showScreen('menu'); });
+
+// Camera and crop: both go back to the customise screen
+tap($('camCancel'), () => openCustom('me'));
+tap($('camSnap'), snap);
+tap($('cropCancel'), () => openCustom('me'));
+tap($('cropDone'), () => { setPlayerFace(cropFace()); openCustom('me'); say('Looking good!'); });
+
+// Leaderboard and results
+document.querySelectorAll('[data-bdiff]').forEach(b => tap(b, () => { boardLevel = b.dataset.bdiff; renderBoardTab(); }));
+tap($('boardBack'), () => showScreen('menu'));
+tap($('boardClear'), () => {
+  if (!confirm('Clear all the scores on the ' + DIFFS[boardLevel].name + ' leaderboard? This cannot be undone.')) return;
+  clearBoard(boardLevel);
+  renderBoardTab();
+});
+tap($('resOk'), toMenu);
 tap(muteBtn, () => { ensureAudio(); setMusic(!musicOn); });
 
 // ---------- Full screen ----------
@@ -164,6 +196,8 @@ function frame(now) {
   last = now;
   update(dt);
   draw();
+  if (view === 'custom') drawPreview(dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+loadProfiles();

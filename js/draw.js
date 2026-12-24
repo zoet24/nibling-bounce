@@ -191,10 +191,13 @@ function drawItems() {
 }
 
 // A small cartoon wing on the right side of the face. Mirror it for the left.
-function drawWing(angle) {
+// Its size and colour come from the player's chosen wings.
+function drawWing(angle, L) {
+  const w = WINGS[L.wings] || WINGS.medium;
   ctx.save();
   ctx.translate(R - 4, -1);
   ctx.rotate(angle);
+  ctx.scale(w.draw, w.draw);
   ctx.beginPath();
   ctx.moveTo(0, 0);
   ctx.quadraticCurveTo(6, -13, 17, -11);
@@ -202,8 +205,8 @@ function drawWing(angle) {
   ctx.quadraticCurveTo(13, -2, 14, 1);
   ctx.quadraticCurveTo(8, 3, 0, 4);
   ctx.closePath();
-  ctx.fillStyle = '#ffffff'; ctx.fill();
-  ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+  ctx.fillStyle = L.wingCol || '#ffffff'; ctx.fill();
+  ctx.lineWidth = 1.5 / w.draw; ctx.strokeStyle = OUT; ctx.stroke();
   ctx.beginPath();
   ctx.moveTo(5, -4); ctx.quadraticCurveTo(9, -7, 13, -7);
   ctx.lineWidth = 1; ctx.stroke();
@@ -214,7 +217,9 @@ function drawWing(angle) {
 const CUT = R * 0.3, CUT_A = Math.asin(CUT / R), HINGE_X = -Math.sqrt(R * R - CUT * CUT);
 
 // One part of the face circle: the top (above the cut) or the bottom.
-function faceHalf(top) {
+// The hat goes on the top part, and the face accessory on whichever part it sits on,
+// so they fly open with the head when it shouts.
+function faceHalf(top, h, L) {
   ctx.save();
   ctx.beginPath();
   if (top) ctx.rect(-R - 2, -R - 2, 2 * R + 4, R + 2 + CUT);
@@ -224,7 +229,7 @@ function faceHalf(top) {
   if (fx.icecream > 0) { ctx.globalAlpha *= 0.4; ell(0, 0, R, R, '#7fc8ff'); ctx.globalAlpha /= 0.4; }
   ctx.lineWidth = 1.5; ctx.strokeStyle = OUT;
   ctx.beginPath();
-  if (hero.mouth > 0.02) {
+  if (h.mouth > 0.02) {
     // Draw the part as a closed shape so the cut edge gets a clean line too
     ctx.arc(0, 0, R, CUT_A, Math.PI - CUT_A, top);
     ctx.closePath();
@@ -233,10 +238,12 @@ function faceHalf(top) {
   }
   ctx.stroke();
   ctx.restore();
+  if (L.face !== 'none' && faceOnTop(L) === top) drawFaceThing(L);
+  if (top && L.hat !== 'none') drawHat(L);
 }
 
-function drawHero() {
-  const h = hero, d = h.squish, a = h.mouth;
+function drawHero(h = hero, L = look) {
+  const d = h.squish, a = h.mouth;
   ctx.save();
   ctx.translate(h.x, h.y);
   if (fx.ghost > 0) ctx.globalAlpha = 0.45;
@@ -257,16 +264,17 @@ function drawHero() {
     ? -0.9 + Math.cos((1 - h.flapT / 0.25) * Math.PI * 2) * 0.9
     : -0.25 + Math.sin(t * (fx.feather > 0 ? 5 : 9)) * 0.25;
   const wing = flipped() ? -beat - 0.5 : beat;
-  drawWing(wing);
-  ctx.save(); ctx.scale(-1, 1); drawWing(wing); ctx.restore();
+  drawCape(L, h.flapT);
+  drawWing(wing, L);
+  ctx.save(); ctx.scale(-1, 1); drawWing(wing, L); ctx.restore();
 
   // The bottom half stays put. The top half flips up, hinged at the back of the head,
   // with nothing drawn in the gap.
-  faceHalf(false);
+  faceHalf(false, h, L);
   if (a > 0.02) {
-    ctx.save(); ctx.translate(HINGE_X, CUT); ctx.rotate(-a); ctx.translate(-HINGE_X, -CUT); faceHalf(true); ctx.restore();
+    ctx.save(); ctx.translate(HINGE_X, CUT); ctx.rotate(-a); ctx.translate(-HINGE_X, -CUT); faceHalf(true, h, L); ctx.restore();
   } else {
-    faceHalf(true);
+    faceHalf(true, h, L);
   }
   ctx.restore();
 }
@@ -310,7 +318,15 @@ function draw() {
   drawItems();
   for (const p of particles) {
     ctx.globalAlpha = Math.max(0, p.life / p.max);
-    ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.s, p.s);
+    if (p.shape === 'star') {
+      ctx.fillStyle = p.c;
+      ctx.fillRect(p.x - p.s, p.y - 0.5, p.s * 2, 1); ctx.fillRect(p.x - 0.5, p.y - p.s, 1, p.s * 2);
+    } else if (p.shape === 'bubble') {
+      ctx.strokeStyle = p.c; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.w || p.s, p.s);
+    }
   }
   ctx.globalAlpha = 1;
   drawHero();
@@ -344,10 +360,7 @@ function draw() {
     if (state === 'play' && flipped() && Math.floor(t * 4) % 2) text('UPSIDE DOWN!', W / 2, 44, 13, '#9fe4ff');
     if (state === 'play' && storm > 0) text('STORM ' + Math.ceil(storm), W / 2, flipped() ? 58 : 44, 11, '#c9d6ff');
     if (state === 'dead') {
-      text('OUCH!', W / 2, 60, 36, '#ff6b6b');
-      text('You scored ' + score() + ' on ' + D.name, W / 2, 92, 16, '#ffffff');
-      text(coinCount + (coinCount === 1 ? ' coin' : ' coins'), W / 2, 110, 11, '#ffcc33');
-      if (newBest) text('NEW BEST!', W / 2, 126, 14, '#ffcc33');
+      text('OUCH!', W / 2, 62, 36, '#ff6b6b');
     }
   }
 }

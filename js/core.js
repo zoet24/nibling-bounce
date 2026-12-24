@@ -10,10 +10,11 @@ let W = 480;
 const R = 18;                 // radius of the face circle at normal size
 const OUT = '#2b1d14';
 const $ = id => document.getElementById(id);
-const cv = $('game'), ctx = cv.getContext('2d');
+const cv = $('game');
+let ctx = cv.getContext('2d');   // swapped for the preview canvas while that draws
 cv.height = H * SCALE;
-const stage = $('stage'), menu = $('menu'), crop = $('crop');
-const recBtn = $('recBtn'), hearBtn = $('hearBtn'), playBtn = $('playBtn'), statusEl = $('status');
+const stage = $('stage');
+const playBtn = $('playBtn'), statusEl = $('status');
 const muteBtn = $('muteBtn'), ctrlBtn = $('ctrlBtn');
 const isTouch = matchMedia('(pointer: coarse)').matches;
 

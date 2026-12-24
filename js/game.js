@@ -66,8 +66,6 @@ let gear = 0, baseSpeed = 100;
 const gearFactor = () => Math.min(1.9, 1 + D.gearUp * gear);
 let diff = DIFFS[store.get('nibling-bounce-diff')] ? store.get('nibling-bounce-diff') : 'easy';
 let D = DIFFS[diff];
-const bestKey = () => 'nibling-bounce-best-' + diff;
-best = +store.get(bestKey()) || 0;
 
 const COL_W = 32, MAX_HEARTS = 5;
 const BREATHER_EVERY = 9;   // every 9th column is swapped for open sky full of coins
@@ -96,13 +94,14 @@ function clearFx() {
 }
 
 function reset() {
-  speed = D.speed0; baseSpeed = D.speed0; gear = 0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0; hearts = D.hearts;
+  speed = D.speed0; baseSpeed = D.speed0; gear = 0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0;
+  hearts = Math.max(1, Math.min(MAX_HEARTS, D.hearts + lookSize().hearts));   // small: one fewer, large: one more
   spawnIn = 200; columns = []; coins = []; items = []; particles = []; popups = [];
   storm = 0; stormNext = STORM_EVERY; flash = 0;
   lastMilestone = 0; newBest = false; shake = 0; lastGapY = 120; colCount = 0; invuln = 0;
   clearFx();
   flapCount = 0;
-  Object.assign(hero, { x: 110, y: 120, vy: 0, size: 1, dead: false, rot: 0, squish: 0, squishV: 0, mouth: 0, flapT: 0 });
+  Object.assign(hero, { x: 110, y: 120, vy: 0, size: lookSize().scale, dead: false, rot: 0, squish: 0, squishV: 0, mouth: 0, flapT: 0 });
 }
 
 // Medium counts every point twice and Hard three times, coins included.
@@ -111,26 +110,26 @@ const score = () => Math.floor(dist / 10) * D.mult + bonus;
 function setDiff(k) {
   diff = k; D = DIFFS[k];
   store.set('nibling-bounce-diff', k);
-  best = +store.get(bestKey()) || 0;
+  best = playerBest();
   document.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('on', b.dataset.diff === k));
   reset();
 }
 
 function start() {
-  if (recording || !crop.classList.contains('hidden')) return;
+  if (recording || view !== 'menu') return;
   ensureAudio();
-  menu.classList.add('hidden');
+  showScreen(null);
   reset();
   state = 'ready';
   startMusic();
 }
 
-// After a crash the game goes back to the start screen, which shows the last score,
-// so players can change face, shout or difficulty before the next go.
+// After a crash the results show where you came on the leaderboard,
+// then the game goes back to the start screen so the next player can get ready.
 let lastGame = null, menuT = 0;
 function toMenu() {
   if (state === 'dead') lastGame = { score: score(), coins: coinCount, newBest };
-  menu.classList.remove('hidden');
+  showScreen('menu');
   stopMusic();
   reset();
   state = 'menu'; menuT = 0;
@@ -208,7 +207,7 @@ let flapCount = 0;
 
 function flap(vol) {
   const dir = flipped() ? -1 : 1;
-  const mul = pick('feather', [1, 0.8, 0.7, 0.62]) * pick('anvil', [1, 1.15, 1.25, 1.35]);
+  const mul = pick('feather', [1, 0.8, 0.7, 0.62]) * pick('anvil', [1, 1.15, 1.25, 1.35]) * lookWings().lift;
   hero.vy = D.flap * mul * dir;
   hero.flapT = 0.25;
   hero.squishV -= 10;
@@ -243,14 +242,15 @@ function die() {
   shake = 9;
   burst(hero.x, hero.y, ['#ffcc33', '#5fe07a', '#ff6b6b', '#2fb4ff', '#ffffff'], 20, 280);
   stopMusic();
-  tone(520, 0.45, 'square', 0.12, 90);
-  tone(392, 0.2, 'triangle', 0.15, null, 0.5);
-  tone(330, 0.2, 'triangle', 0.15, null, 0.72);
-  tone(262, 0.5, 'triangle', 0.15, null, 0.94);
-  if (score() > best) {
-    best = score(); newBest = true;
-    store.set(bestKey(), best);
+  // The player's own crash sound if they recorded one, otherwise a sad little tune
+  if (!playCrash()) {
+    tone(520, 0.45, 'square', 0.12, 90);
+    tone(392, 0.2, 'triangle', 0.15, null, 0.5);
+    tone(330, 0.2, 'triangle', 0.15, null, 0.72);
+    tone(262, 0.5, 'triangle', 0.15, null, 0.94);
   }
+  if (score() > best) { best = score(); newBest = true; }
+  gameOver(score(), coinCount, newBest);   // saves the score and coins, and gets the results ready
 }
 
 // A crash: the shield takes it first, then a heart. The last heart ends the game.
@@ -411,20 +411,22 @@ function update(dt) {
   invuln = Math.max(0, invuln - dt);
   updateChilliShout(dt);
   updateStorm(dt);
-  const sizeWant = pick('burger', [1, 1.45, 1.7, 1.9]) * pick('broccoli', [1, 0.62, 0.48, 0.38]);
+  const sizeWant = pick('burger', [1, 1.45, 1.7, 1.9]) * pick('broccoli', [1, 0.62, 0.48, 0.38]) * lookSize().scale;
   const speedWant = pick('burger', [1, 0.72, 0.62, 0.55]) * pick('broccoli', [1, 1.35, 1.55, 1.75]) * pick('chilli', [1, 1.6, 1.85, 2.1]);
   hero.size += (sizeWant - hero.size) * Math.min(1, dt * 6);
   speedMul += (speedWant - speedMul) * Math.min(1, dt * 3);
   const r = R * hero.size;
 
   if (state === 'play' || state === 'ready') {
-    baseSpeed += (D.speed0 * gearFactor() - baseSpeed) * Math.min(1, dt * 1.5);   // ease into each new gear
+    const lookSpeed = lookSize().speed * lookWings().speed;   // small bodies are quick, big ones and big wings are slower
+    baseSpeed += (D.speed0 * gearFactor() * lookSpeed - baseSpeed) * Math.min(1, dt * 1.5);   // ease into each new gear
     speed = baseSpeed * speedMul;
     scroll += speed * dt;
   } else if (state === 'menu') {
     scroll += 60 * dt;
     menuT += dt;
     hero.x = menuHeroX();
+    emitTrail(dt, hero.x, hero.y, R * hero.size, 60);
   }
 
   if (state === 'menu' || state === 'ready') {
@@ -441,8 +443,8 @@ function update(dt) {
 
     // Gravity: a feather makes it gentle, an anvil makes it brutal, a brain freeze turns it upside down
     const dir = flipped() ? -1 : 1;
-    const g = D.gravity * pick('feather', [1, 0.45, 0.33, 0.24]) * pick('anvil', [1, 1.8, 2.3, 2.8]);
-    const maxFall = fx.feather > 0 ? pick('feather', [0, 220, 170, 130]) : fx.anvil > 0 ? pick('anvil', [0, 650, 760, 860]) : D.maxFall;
+    const g = D.gravity * pick('feather', [1, 0.45, 0.33, 0.24]) * pick('anvil', [1, 1.8, 2.3, 2.8]) * lookWings().gravity;
+    const maxFall = fx.feather > 0 ? pick('feather', [0, 220, 170, 130]) : fx.anvil > 0 ? pick('anvil', [0, 650, 760, 860]) : D.maxFall * lookWings().fall;
     hero.vy += g * dir * dt;
     hero.vy = Math.max(-maxFall, Math.min(maxFall, hero.vy));
     if (!flipped()) hero.vy = Math.max(hero.vy, -420);
@@ -460,7 +462,8 @@ function update(dt) {
     for (const c of coins) {
       c.x -= speed * dt;
       const dx = hero.x - c.x, dy = hero.y - c.y, d = Math.hypot(dx, dy);
-      const reach = pick('magnet', [0, 150, 230, 320]), pull = pick('magnet', [0, 320, 400, 480]);
+      // A magnet pulls coins in from afar; a large body grabs ones that come close
+      const reach = Math.max(pick('magnet', [0, 150, 230, 320]), lookSize().reach), pull = pick('magnet', [200, 320, 400, 480]);
       if (d < reach) { c.x += dx / d * pull * dt; c.y += dy / d * pull * dt; }
       if (d < r + 7) {
         c.taken = true;
@@ -490,6 +493,8 @@ function update(dt) {
       }
     }
 
+    emitTrail(dt, hero.x, hero.y, r, speed);
+
     // Effect sparkle
     if (fx.chilli > 0 && Math.random() < 0.8) {
       particles.push({ x: hero.x - r, y: hero.y + (Math.random() - .5) * r, vx: -120 - Math.random() * 80, vy: (Math.random() - .5) * 30,
@@ -504,7 +509,7 @@ function update(dt) {
     hero.vy += D.gravity * dt;
     hero.y += hero.vy * dt;
     hero.rot += dt * 7;
-    if (deadT > 2.2) toMenu();
+    if (deadT > 0.9 && view !== 'results') showResults();
   }
 
   hero.flapT -= dt;

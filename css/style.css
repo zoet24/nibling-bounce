@@ -10,13 +10,12 @@ html, body { margin: 0; height: 100%; background: #1b1b2f; overflow: hidden;
 .hidden { display: none !important; }
 .panel p { margin: 0; font-size: .72em; font-weight: bold; line-height: 1.3; }
 .panel p.small { font-size: .55em; opacity: .85; }
-#menu { top: 25%; width: 22em; }
-.cols { display: flex; gap: .8em; justify-content: center; width: 100%; }
-.col { display: flex; flex-direction: column; align-items: center; gap: .3em; flex: 1; }
-#facePrev { width: 3.2em; height: 3.2em; }
-#status { min-height: 2.6em; color: #ffe27a; font-size: .6em !important; }
+#menu { top: 24%; width: 22em; }
+#status { min-height: 2.4em; color: #ffe27a; font-size: .55em !important; }
+.panel p.title { font-size: .95em; color: #ffcc33; }
 .row { display: flex; gap: .5em; align-items: center; }
-#crop { top: 5%; gap: .4em; z-index: 2; }
+#crop, #cam { top: 5%; gap: .4em; z-index: 2; }
+#camVideo { width: 12em; height: 9em; object-fit: cover; transform: scaleX(-1); border-radius: .2em; background: #000; }
 #cropCv { width: 9em; height: 9em; cursor: grab; touch-action: none; border-radius: .2em; }
 #cropCv:active { cursor: grabbing; }
 #zoom { width: 8em; accent-color: #ffcc33; }
@@ -27,8 +26,54 @@ button.big { font-size: 1em; background: #5fe07a; padding: .3em 1.2em; }
 button.rec { background: #ff6b6b; color: #fff; text-shadow: .06em .06em 0 #2b1d14; }
 button:active:not(:disabled) { transform: translateY(.18em); box-shadow: 0 .04em 0 #2b1d14; }
 button:disabled { opacity: .55; cursor: default; }
-button[data-diff] { background: #9a9aaa; font-size: .55em; }
-button[data-diff].on { background: #ffcc33; outline: .12em solid #fff; }
+button.blue { background: #2fb4ff; }
+button.grey { background: #9a9aaa; }
+button[data-diff], .tabs button { background: #9a9aaa; font-size: .55em; }
+button[data-diff].on, .tabs button.on { background: #ffcc33; outline: .12em solid #fff; }
+
+/* Who's playing: one chip per saved player */
+.players { display: flex; gap: .35em; max-width: 21em; overflow-x: auto; padding: .15em .2em .4em; scrollbar-width: thin; }
+.players button { display: flex; flex-direction: column; align-items: center; gap: .15em; background: #3a3a5a; color: #fff;
+  text-shadow: .06em .06em 0 #000; padding: .25em .35em; font-size: .5em; text-transform: none; min-width: 4.6em; }
+.players button.on { background: #ffcc33; color: #2b1d14; text-shadow: none; outline: .14em solid #fff; }
+.players img { width: 3em; height: 3em; border-radius: 50%; border: .12em solid #2b1d14; background: #ffd166; }
+.players .add { font-size: 1.5em; line-height: 1.9em; width: 1.9em; height: 1.9em; }
+
+/* Customise screen */
+#custom { top: 3%; width: 36em; max-width: 94%; z-index: 2; padding: .45em .7em .55em; }
+.cust { display: flex; gap: .7em; width: 100%; align-items: flex-start; }
+.custLeft { display: flex; flex-direction: column; align-items: center; gap: .25em; flex: 0 0 10em; }
+#previewCv { width: 10em; height: 10em; background: linear-gradient(#79c7f2, #c3eafb); border-radius: .3em;
+  border: .12em solid #2b1d14; touch-action: none; }
+.custRight { display: flex; flex-direction: column; align-items: stretch; gap: .35em; flex: 1; min-width: 0; }
+.custRight > .row { justify-content: center; }
+.tab { display: flex; flex-direction: column; gap: .3em; min-height: 11.5em; }
+.opt { display: flex; align-items: center; gap: .35em; flex-wrap: wrap; }
+.opt > span { font-size: .55em; font-weight: bold; width: 6.6em; text-align: left; color: #ffe27a; }
+.opt button { font-size: .5em; padding: .25em .5em; }
+.choices { display: flex; gap: .3em; flex-wrap: wrap; flex: 1; }
+.choices button { background: #3a3a5a; color: #fff; text-shadow: .06em .06em 0 #000; }
+.choices button.on { background: #ffcc33; color: #2b1d14; text-shadow: none; outline: .14em solid #fff; }
+.choices button.locked { background: #55556a; color: #c8c8d6; }
+.swatches button { width: 1.9em; height: 1.9em; padding: 0; }
+.desc { font-size: .5em !important; color: #c9d6ff; text-align: left; min-height: 2.5em; margin: 0 0 .2em 0 !important; }
+#nameIn { font: inherit; font-weight: bold; font-size: .62em; width: 10em; padding: .2em .4em; border: .15em solid #2b1d14;
+  border-radius: .2em; background: #fff; color: #2b1d14; user-select: text; -webkit-user-select: text; }
+.coins { color: #ffcc33; }
+
+/* Leaderboard */
+#board { top: 4%; width: 24em; z-index: 2; }
+#results { top: 30%; width: 24em; z-index: 2; }
+.boardList { display: flex; flex-direction: column; gap: .15em; width: 100%; }
+.boardList .line { display: flex; align-items: center; gap: .45em; font-size: .55em; font-weight: bold; padding: .12em .4em;
+  border-radius: .2em; background: rgba(255, 255, 255, .07); }
+.boardList .line.me { background: #ffcc33; color: #2b1d14; text-shadow: none; }
+.boardList .rank { width: 1.8em; text-align: right; }
+.boardList img { width: 1.6em; height: 1.6em; border-radius: 50%; border: .1em solid #2b1d14; background: #ffd166; }
+.boardList .nm { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boardList .kit { opacity: .75; font-size: .85em; }
+.boardList .sc { width: 4.5em; text-align: right; }
+.boardList .empty { font-size: .55em; opacity: .8; padding: .6em; }
 #topBtns { position: absolute; top: .35em; left: 50%; transform: translateX(-50%); display: flex; gap: .4em; }
 #topBtns button { font-size: .5em; background: #2fb4ff; padding: .2em .6em; }
 #muteBtn.off { background: #9a9aaa; }
@@ -37,3 +82,6 @@ button[data-diff].on { background: #ffcc33; outline: .12em solid #fff; }
   padding: .4em .7em; font-size: .6em; font-weight: bold; text-align: center; }
 #rotate { display: none; color: #ffe27a; font-weight: bold; font-size: 15px; text-align: center; padding: 0 1em; }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: block; } }
+
+/* Screens that cover the game are solid, so the title behind doesn't show through */
+#custom, #board, #crop, #cam { background: #1b1b2f; }

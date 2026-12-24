@@ -1,9 +1,11 @@
 'use strict';
-// Nibling Bounce. The files load in order and share one set of names. This one has the face: default smiley, saved photo and the crop screen.
+// Nibling Bounce. The files load in order and share one set of names. This one has the face:
+// the default smiley, loading a saved face, taking or choosing a photo, and the crop screen.
 
 // ---------- The face ----------
 const FACE = 192;
-let face = makeDefaultFace();
+const DEFAULT_FACE = makeDefaultFace();
+let face = DEFAULT_FACE;
 
 function makeDefaultFace() {
   const c = document.createElement('canvas');
@@ -25,57 +27,98 @@ function makeDefaultFace() {
   return c;
 }
 
-function drawFacePreview() {
-  const p = $('facePrev'), g = p.getContext('2d'), s = p.width;
-  g.clearRect(0, 0, s, s);
-  g.drawImage(face, 6, 6, s - 12, s - 12);
-  g.strokeStyle = OUT; g.lineWidth = 6;
-  g.beginPath(); g.arc(s / 2, s / 2, s / 2 - 6, 0, Math.PI * 2); g.stroke();
+// Turns a saved face picture back into a round face. No picture gives the smiley.
+function faceFromURL(url) {
+  return new Promise(res => {
+    if (!url || typeof url !== 'string' || !url.startsWith('data:image/')) { res(DEFAULT_FACE); return; }
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas');
+      c.width = c.height = FACE;
+      const g = c.getContext('2d');
+      g.beginPath(); g.arc(FACE / 2, FACE / 2, FACE / 2, 0, Math.PI * 2); g.clip();
+      g.drawImage(img, 0, 0, FACE, FACE);
+      res(c);
+    };
+    img.onerror = () => res(DEFAULT_FACE);
+    img.src = url;
+  });
 }
-drawFacePreview();
 
-// The cropped face is remembered in this browser, so it is still there next time
-// and after the page reloads when someone allows the microphone.
-let faceURL = null;
-function loadFace(url) {
-  if (!url || typeof url !== 'string' || !url.startsWith('data:image/')) return;
+// A small picture of a face for the player chips and the leaderboard
+function faceThumb(c, size = 48) {
+  const t = document.createElement('canvas');
+  t.width = t.height = size;
+  const g = t.getContext('2d');
+  g.fillStyle = '#ffd166'; g.fillRect(0, 0, size, size);
+  g.drawImage(c, 0, 0, size, size);
+  return t.toDataURL('image/jpeg', 0.75);
+}
+
+// ---------- Getting a photo ----------
+// "Take" opens a live camera view with a Snap button. If the browser can't do that,
+// it falls back to the phone's own camera app, or a file picker on a computer.
+let camStream = null;
+const camVideo = $('camVideo');
+
+async function takePhoto() {
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    try {
+      camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 720 } }, audio: false });
+      camVideo.srcObject = camStream;
+      showScreen('cam');
+      try { await camVideo.play(); } catch (e) {}
+      return;
+    } catch (e) {
+      // No camera, or not allowed: try the phone's camera app instead
+    }
+  }
+  $('camIn').click();
+}
+
+function stopCamera() {
+  if (camStream) camStream.getTracks().forEach(tr => tr.stop());
+  camStream = null;
+  camVideo.srcObject = null;
+}
+
+function snap() {
+  const w = camVideo.videoWidth, h = camVideo.videoHeight;
+  if (!w || !h) { say("The camera isn't ready yet. Try again in a second!"); return; }
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  // Mirror it, so the photo matches what you saw on screen
+  g.translate(w, 0); g.scale(-1, 1);
+  g.drawImage(camVideo, 0, 0, w, h);
+  stopCamera();
   const img = new Image();
-  img.onload = () => {
-    const c = document.createElement('canvas');
-    c.width = c.height = FACE;
-    const g = c.getContext('2d');
-    g.beginPath(); g.arc(FACE / 2, FACE / 2, FACE / 2, 0, Math.PI * 2); g.clip();
-    g.drawImage(img, 0, 0, FACE, FACE);
-    face = c; faceURL = url;
-    drawFacePreview();
-  };
-  img.src = url;
+  img.onload = () => openCrop(img);
+  img.src = c.toDataURL('image/jpeg', 0.9);
 }
-loadFace(store.get('nibling-bounce-face'));
-const hot = window.claude && window.claude.hot;
-if (hot && hot.snapshot) hot.snapshot(() => ({ face: faceURL }));
-if (hot && hot.ready) hot.ready(d => { if (d && d.face && !faceURL) loadFace(d.face); });
 
-// ---------- Photo crop ----------
-const cropCv = $('cropCv'), cg = cropCv.getContext('2d'), CS = cropCv.width, zoomIn = $('zoom');
-let photo = null, px = 0, py = 0, pz = 1;
-
-$('photoBtn').addEventListener('click', () => { $('photoBtn').blur(); $('fileIn').click(); });
-$('fileIn').addEventListener('change', e => {
+function openFile(e) {
   const file = e.target.files && e.target.files[0];
   e.target.value = '';
   if (!file) return;
   const url = URL.createObjectURL(file);
   const img = new Image();
-  img.onload = () => {
-    photo = img; px = 0; py = 0; pz = 1; zoomIn.value = 1;
-    menu.classList.add('hidden');
-    crop.classList.remove('hidden');
-    drawCrop();
-  };
+  img.onload = () => openCrop(img);
   img.onerror = () => { say("That picture didn't open. Try another one!"); URL.revokeObjectURL(url); };
   img.src = url;
-});
+}
+$('fileIn').addEventListener('change', openFile);
+$('camIn').addEventListener('change', openFile);
+
+// ---------- Photo crop ----------
+const cropCv = $('cropCv'), cg = cropCv.getContext('2d'), CS = cropCv.width, zoomIn = $('zoom');
+let photo = null, px = 0, py = 0, pz = 1;
+
+function openCrop(img) {
+  photo = img; px = 0; py = 0; pz = 1; zoomIn.value = 1;
+  showScreen('crop');
+  drawCrop();
+}
 
 // Size of the photo on the crop canvas: big enough to fill the circle, times the zoom.
 function photoSize() {
@@ -127,8 +170,8 @@ cropCv.addEventListener('wheel', e => {
 }, { passive: false });
 zoomIn.addEventListener('input', () => { pz = +zoomIn.value; clampPan(); drawCrop(); });
 
-$('cropCancel').addEventListener('click', () => { crop.classList.add('hidden'); menu.classList.remove('hidden'); });
-$('cropDone').addEventListener('click', () => {
+// Done: cut out exactly the part inside the circle and give it to the current player
+function cropFace() {
   const c = document.createElement('canvas');
   c.width = c.height = FACE;
   const g = c.getContext('2d');
@@ -137,10 +180,5 @@ $('cropDone').addEventListener('click', () => {
   g.beginPath(); g.arc(FACE / 2, FACE / 2, FACE / 2, 0, Math.PI * 2); g.clip();
   g.translate(-8 * k, -8 * k);
   drawPhoto(g, CS * k);
-  face = c;
-  faceURL = c.toDataURL('image/jpeg', 0.85);
-  store.set('nibling-bounce-face', faceURL);
-  drawFacePreview();
-  crop.classList.add('hidden');
-  menu.classList.remove('hidden');
-});
+  return c;
+}
