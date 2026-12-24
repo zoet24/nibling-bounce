@@ -23,12 +23,6 @@ function addScore(level, entry) {
   return rank <= BOARD_SIZE ? rank : 0;
 }
 
-function clearBoard(level) {
-  const b = loadBoard();
-  b[level] = [];
-  store.set(BOARD_KEY, JSON.stringify(b));
-}
-
 // What the player flew with, shown small next to their name: S, M or L for size and wings
 const kitText = e => (e.size ? 'Size ' + e.size[0].toUpperCase() : '') + (e.wings ? ' · Wings ' + e.wings[0].toUpperCase() : '');
 

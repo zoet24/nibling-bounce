@@ -195,17 +195,12 @@ function decode(ab) {
 }
 
 
-// Two recordings per player: the shout when you flap, and a sound when you crash.
-// Each is saved with the player, so it's still there next time.
+// Each player records the word they shout when they flap. It's saved with the player, so it's still there next time.
 let recording = false;
-const REC_BTNS = {
-  shout: { rec: $('recBtn'), hear: $('hearBtn'), done: 'Got it! You shout that when you flap.' },
-  crash: { rec: $('recCrashBtn'), hear: $('hearCrashBtn'), done: 'Got it! That plays when you crash.' },
-};
+const recBtn = $('recBtn'), hearBtn = $('hearBtn');
 
-async function record(kind) {
+async function record() {
   if (recording) return;
-  const btns = REC_BTNS[kind];
   ensureAudio();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
     say("This browser can't record here. You'll go BOING instead!");
@@ -219,51 +214,39 @@ async function record(kind) {
     return;
   }
   recording = true;
-  Object.values(REC_BTNS).forEach(b => { b.rec.disabled = true; });
+  recBtn.disabled = true;
   const chunks = [];
   const rec = new MediaRecorder(stream);
   rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
   rec.onstop = async () => {
     stream.getTracks().forEach(tr => tr.stop());
     recording = false;
-    Object.values(REC_BTNS).forEach(b => { b.rec.disabled = false; });
-    btns.rec.innerHTML = '&#9679; Again';
+    recBtn.disabled = false;
+    recBtn.innerHTML = '&#9679; Again';
     try {
       const ab = await new Blob(chunks, { type: rec.mimeType || 'audio/webm' }).arrayBuffer();
       const cleaned = tidy(await decode(ab));
       if (!cleaned) { say("I didn't hear anything. Try shouting louder!"); return; }
-      if (kind === 'shout') { shout = cleaned; playShout(); }
-      else { crashSound = cleaned; playCrash(); }
-      btns.hear.disabled = false;
-      say(btns.done);
-      saveSound(kind, cleaned);
+      shout = cleaned;
+      playShout();
+      hearBtn.disabled = false;
+      say('Got it! You shout that when you flap.');
+      saveSound('shout', cleaned);
     } catch (e) {
       say("Hmm, that didn't work. Try again!");
     }
   };
   rec.start();
   let left = 3;
-  btns.rec.textContent = 'Recording ' + left;
-  say(kind === 'shout' ? 'Shout your word NOW!' : 'Make your crash sound NOW!');
+  recBtn.textContent = 'Recording ' + left;
+  say('Shout your word NOW!');
   const iv = setInterval(() => {
     left--;
-    if (left > 0) btns.rec.textContent = 'Recording ' + left;
+    if (left > 0) recBtn.textContent = 'Recording ' + left;
     else { clearInterval(iv); rec.stop(); }
   }, 1000);
 }
 
-// The crash sound plays in the player's own voice, a touch higher
-let crashSound = null;
-function playCrash() {
-  if (!crashSound || !ensureAudio()) return false;
-  const s = actx.createBufferSource(), g = actx.createGain();
-  s.buffer = crashSound;
-  s.playbackRate.value = 1.15;
-  g.gain.value = SHOUT_VOL;
-  s.connect(g); g.connect(master);
-  s.start();
-  return true;
-}
 
 // Recordings are saved as plain numbers, and turned back into sound when a player is loaded.
 function soundToData(buf) { return { rate: buf.sampleRate, data: buf.getChannelData(0).slice() }; }

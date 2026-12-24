@@ -1,6 +1,6 @@
 'use strict';
 // Nibling Bounce. The files load in order and share one set of names. This one has the saved players:
-// each has a name, face, flap shout, crash sound, look, best scores and coins collected.
+// each has a name, face, flap shout, look, best scores, coins to spend and the items they've bought.
 // They live in this browser's own database (IndexedDB), which has room for photos and recordings.
 
 // ---------- The database ----------
@@ -35,8 +35,8 @@ const CURRENT_KEY = 'nibling-bounce-player';
 function newProfileData(name) {
   return {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-    name, faceURL: null, thumb: null, shout: null, crash: null,
-    look: { ...LOOK_DEFAULT }, best: { easy: 0, medium: 0, hard: 0 }, coins: 0, created: Date.now(),
+    name, faceURL: null, thumb: null, shout: null,
+    look: { ...LOOK_DEFAULT }, best: { easy: 0, medium: 0, hard: 0 }, coins: 0, owned: [], created: Date.now(),
   };
 }
 
@@ -57,8 +57,12 @@ async function selectProfile(p) {
   profile = p;
   store.set(CURRENT_KEY, p.id);
   look = { ...LOOK_DEFAULT, ...(p.look || {}) };
+  if (!p.owned) {
+    // Players from before the shop keep anything they're already wearing
+    p.owned = ['hat', 'face', 'cape', 'trail'].filter(k => LOOK_OPTS[k][look[k]].cost).map(k => k + ':' + look[k]);
+    saveProfile();
+  }
   shout = dataToSound(p.shout);
-  crashSound = dataToSound(p.crash);
   best = playerBest();
   lastGame = null;
   hero.size = lookSize().scale;

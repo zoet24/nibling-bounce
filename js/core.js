@@ -11,7 +11,7 @@ const R = 18;                 // radius of the face circle at normal size
 const OUT = '#2b1d14';
 const $ = id => document.getElementById(id);
 const cv = $('game');
-let ctx = cv.getContext('2d');   // swapped for the preview canvas while that draws
+const ctx = cv.getContext('2d');
 cv.height = H * SCALE;
 const stage = $('stage');
 const playBtn = $('playBtn'), statusEl = $('status');
@@ -27,7 +27,13 @@ function fit() {
   stage.style.width = W * s + 'px';
   stage.style.height = H * s + 'px';
   stage.style.fontSize = (H * s / 24) + 'px';
+  $('menu').style.left = menuCentre() / W * 100 + '%';
 }
+
+// The start menu box is about 252 game pixels wide. On narrow screens it slides right,
+// so the character beside it always has room to show off its wings, cape and hat.
+const MENU_HALF = 126, HERO_ROOM = 108;
+const menuCentre = () => Math.max(W / 2, HERO_ROOM + MENU_HALF);
 addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 200));
 fit();

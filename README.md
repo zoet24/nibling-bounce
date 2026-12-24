@@ -6,9 +6,9 @@ Take or choose a photo, crop your face into a circle, and record a word. Your fa
 
 ## Players
 
-Each player on the start screen keeps their own name, face, shout, crash sound, look, coins and best scores. Tap a face to switch players, or tap New to add one. Customise opens three tabs:
+Each player on the start screen keeps their own name, face, shout, look, coins and best scores. Tap a face to switch players, or tap New to add one. Customise opens three tabs:
 
-- **Me:** your name, a photo (Take opens the camera, Choose picks a saved photo), your flap shout and a sound for when you crash.
+- **Me:** your name, a photo (Take opens the camera, Choose picks a saved photo), and your flap shout.
 - **Body:** your size, your wings and the wing colour.
 - **Style:** a hat, a face accessory, a cape and a trail. Drag the face accessory on the picture to move it.
 
@@ -24,7 +24,16 @@ Each player on the start screen keeps their own name, face, shout, crash sound, 
 | Medium | A good all-rounder |
 | Big | Every flap lifts you a long way, but big wings slow you down |
 
-Some styles unlock as a player collects coins over all their games: the eye patch at 75 coins, the purple cape and the bubble trail at 50, the crown at 150, the rainbow trail at 200 and the gold cape at 250.
+The first item in each Style row is free. The rest cost coins, which players collect in their games and spend in the Style tab. Tap an item to see its price, then tap again to buy it. Bought items stay with that player.
+
+| | Free | 40 coins | 50 to 75 coins | 150 coins and up |
+|---|---|---|---|---|
+| Hat | Top hat | Party hat | Bow (60) | Crown (150) |
+| Face | Moustache | Sunglasses | Eye patch (75) | |
+| Cape | Red | Blue | Purple (60) | Gold (250) |
+| Trail | Sparkles | | Bubbles (50) | Rainbow (200) |
+
+Sizes, wings and wing colours are always free, because they change how you fly rather than how you look.
 
 ## Leaderboard
 

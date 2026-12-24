@@ -34,32 +34,32 @@ const WINGS = {
 
 const WING_COLS = ['#ffffff', '#ffcc33', '#ff8ac2', '#7fd3ff', '#5fe07a', '#b48cff', '#ff6b6b', '#3b3b4f'];
 
-// Some styles unlock once a player has collected enough coins across all their games.
+// The first item in each row is free. Players buy the rest with the coins they collect.
 const HATS = {
   none:   { label: 'None' },
   tophat: { label: 'Top hat' },
-  party:  { label: 'Party hat' },
-  bow:    { label: 'Bow' },
+  party:  { label: 'Party hat', cost: 40 },
+  bow:    { label: 'Bow', cost: 60 },
   crown:  { label: 'Crown', cost: 150 },
 };
-// Face accessories can be dragged around on the preview. x and y are where they start, in face radii.
+// Face accessories can be dragged around on the character. x and y are where they start, in face radii.
 const FACES = {
   none:       { label: 'None' },
   moustache:  { label: 'Moustache',  x: 0,    y: 0.3 },
-  sunglasses: { label: 'Sunglasses', x: 0,    y: -0.2 },
+  sunglasses: { label: 'Sunglasses', x: 0,    y: -0.2, cost: 40 },
   eyepatch:   { label: 'Eye patch',  x: 0.33, y: -0.2, cost: 75 },
 };
 const CAPES = {
   none:   { label: 'None' },
   red:    { label: 'Red',    col: '#e0384a', lining: '#ffcc33' },
-  blue:   { label: 'Blue',   col: '#2f6fe0', lining: '#ff6b6b' },
-  purple: { label: 'Purple', col: '#8a4fd8', lining: '#5fe07a', cost: 50 },
+  blue:   { label: 'Blue',   col: '#2f6fe0', lining: '#ff6b6b', cost: 40 },
+  purple: { label: 'Purple', col: '#8a4fd8', lining: '#5fe07a', cost: 60 },
   gold:   { label: 'Gold',   col: '#f2b632', lining: '#e0384a', cost: 250 },
 };
 const TRAILS = {
   none:     { label: 'None' },
   sparkles: { label: 'Sparkles' },
-  bubbles:  { label: 'Bubbles', cost: 50 },
+  bubbles:  { label: 'Bubbles', name: 'Bubble', cost: 50 },
   rainbow:  { label: 'Rainbow', cost: 200 },
 };
 const LOOK_OPTS = { size: SIZES, wings: WINGS, hat: HATS, face: FACES, cape: CAPES, trail: TRAILS };

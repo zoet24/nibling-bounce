@@ -10,7 +10,8 @@ html, body { margin: 0; height: 100%; background: #1b1b2f; overflow: hidden;
 .hidden { display: none !important; }
 .panel p { margin: 0; font-size: .72em; font-weight: bold; line-height: 1.3; }
 .panel p.small { font-size: .55em; opacity: .85; }
-#menu { top: 24%; width: 22em; }
+#menu { top: 23%; width: 22em; height: 14.2em; box-sizing: border-box; justify-content: center; }
+.pane { display: flex; flex-direction: column; align-items: center; gap: .35em; width: 100%; }
 #status { min-height: 2.4em; color: #ffe27a; font-size: .55em !important; }
 .panel p.title { font-size: .95em; color: #ffcc33; }
 .row { display: flex; gap: .5em; align-items: center; }
@@ -39,30 +40,38 @@ button[data-diff].on, .tabs button.on { background: #ffcc33; outline: .12em soli
 .players img { width: 3em; height: 3em; border-radius: 50%; border: .12em solid #2b1d14; background: #ffd166; }
 .players .add { font-size: 1.5em; line-height: 1.9em; width: 1.9em; height: 1.9em; }
 
-/* Customise screen */
-#custom { top: 3%; width: 36em; max-width: 94%; z-index: 2; padding: .45em .7em .55em; }
-.cust { display: flex; gap: .7em; width: 100%; align-items: flex-start; }
-.custLeft { display: flex; flex-direction: column; align-items: center; gap: .25em; flex: 0 0 10em; }
-#previewCv { width: 10em; height: 10em; background: linear-gradient(#79c7f2, #c3eafb); border-radius: .3em;
-  border: .12em solid #2b1d14; touch-action: none; }
-.custRight { display: flex; flex-direction: column; align-items: stretch; gap: .35em; flex: 1; min-width: 0; }
-.custRight > .row { justify-content: center; }
-.tab { display: flex; flex-direction: column; gap: .3em; min-height: 11.5em; }
-.opt { display: flex; align-items: center; gap: .35em; flex-wrap: wrap; }
-.opt > span { font-size: .55em; font-weight: bold; width: 6.6em; text-align: left; color: #ffe27a; }
-.opt button { font-size: .5em; padding: .25em .5em; }
+/* Customise: fills the start menu's box in place of its usual contents */
+#custom { align-items: stretch; gap: .3em; height: 100%; }
+#custom > .row { justify-content: center; }
+.tab { display: flex; flex-direction: column; gap: .3em; flex: 1; min-height: 0; }
+.opt { display: flex; align-items: center; gap: .3em; flex-wrap: wrap; }
+.opt > span { font-size: .55em; font-weight: bold; width: 6.2em; text-align: left; color: #ffe27a; }
+#tab-style .opt > span { width: 3.4em; }
+.opt button { font-size: .48em; padding: .25em .45em; }
 .choices { display: flex; gap: .3em; flex-wrap: wrap; flex: 1; }
 .choices button { background: #3a3a5a; color: #fff; text-shadow: .06em .06em 0 #000; }
 .choices button.on { background: #ffcc33; color: #2b1d14; text-shadow: none; outline: .14em solid #fff; }
 .choices button.locked { background: #55556a; color: #c8c8d6; }
-.swatches button { width: 1.9em; height: 1.9em; padding: 0; }
-.desc { font-size: .5em !important; color: #c9d6ff; text-align: left; min-height: 2.5em; margin: 0 0 .2em 0 !important; }
+.choices button.forSale { background: #3a3a5a; color: #ffcc33; }
+.choices button.buy { background: #5fe07a; color: #2b1d14; text-shadow: none; outline: .14em solid #fff; }
+.swatches button { width: 1.8em; height: 1.8em; padding: 0; }
+.desc { font-size: .5em !important; color: #c9d6ff; text-align: left; margin: 0 !important; }
 #nameIn { font: inherit; font-weight: bold; font-size: .62em; width: 10em; padding: .2em .4em; border: .15em solid #2b1d14;
   border-radius: .2em; background: #fff; color: #2b1d14; user-select: text; -webkit-user-select: text; }
-.coins { color: #ffcc33; }
+#status { min-height: 2.4em; }
+#dragHint { text-align: left; }
+.custFoot { justify-content: flex-end !important; }
+.custFoot .coins { flex: 1; text-align: left; color: #ffcc33; }
+.custFoot button.big { font-size: .8em; padding: .25em 1em; }
 
 /* Leaderboard */
-#board { top: 4%; width: 24em; z-index: 2; }
+#board { gap: .25em; height: 100%; }
+#board button.big { font-size: .8em; padding: .25em 1em; }
+#boardList { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+#board p.title { font-size: .8em; }
+#boardList { gap: .04em; }
+#boardList .line { font-size: .5em; padding: 0 .4em; }
+#boardList img { width: 1.4em; height: 1.4em; }
 #results { top: 30%; width: 24em; z-index: 2; }
 .boardList { display: flex; flex-direction: column; gap: .15em; width: 100%; }
 .boardList .line { display: flex; align-items: center; gap: .45em; font-size: .55em; font-weight: bold; padding: .12em .4em;
@@ -84,4 +93,4 @@ button[data-diff].on, .tabs button.on { background: #ffcc33; outline: .12em soli
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: block; } }
 
 /* Screens that cover the game are solid, so the title behind doesn't show through */
-#custom, #board, #crop, #cam { background: #1b1b2f; }
+#crop, #cam { background: #1b1b2f; }

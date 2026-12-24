@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Nibling Bounce</title>
-<meta name="claude:search" content="A retro pixel-art flying game in the style of Flappy Bird. Each player has a saved profile with their name, a photo of their face that becomes a round winged character, a recorded word it shouts as it flaps and a crash sound. Players customise their size, wings, wing colour, hats, moustaches, capes and trails. Fly through gaps between block columns over a beach, collect coins and snacks such as burgers and broccoli that change your size and speed, survive storms, and get on the leaderboard for Easy, Medium or Hard. Plays with arrow keys on a computer and with taps or phone flicks on mobile.">
+<meta name="claude:search" content="A retro pixel-art flying game in the style of Flappy Bird. Each player has a saved profile with their name, a photo of their face that becomes a round winged character, and a recorded word it shouts as it flaps. Players customise their size, wings, wing colour, hats, moustaches, capes and trails. Fly through gaps between block columns over a beach, collect coins and snacks such as burgers and broccoli that change your size and speed, survive storms, and get on the leaderboard for Easy, Medium or Hard. Plays with arrow keys on a computer and with taps or phone flicks on mobile.">
 
-<link rel="stylesheet" href="css/style.css">
+<!-- Bump ?v= on every file after a change, so browsers fetch the new files together
+     instead of mixing cached old scripts with the new page. -->
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 <div id="wrap">
@@ -20,62 +22,69 @@
     <div id="toast" class="hidden"></div>
 
     <!-- Start screen -->
+    <!-- The start menu. Customise swaps its contents in the same box, so the box keeps its shape. -->
     <div id="menu" class="panel box">
-      <p>Who's playing?</p>
-      <div id="players" class="players"></div>
-      <div class="row diffs">
-        <button data-diff="easy">Easy</button>
-        <button data-diff="medium">Medium x2</button>
-        <button data-diff="hard">Hard x3</button>
+      <div id="home" class="pane">
+        <p>Who's playing?</p>
+        <div id="players" class="players"></div>
+        <div class="row diffs">
+          <button data-diff="easy">Easy</button>
+          <button data-diff="medium">Medium x2</button>
+          <button data-diff="hard">Hard x3</button>
+        </div>
+        <button id="playBtn" class="big">Play!</button>
+        <div class="row">
+          <button id="customBtn" class="blue">Customise</button>
+          <button id="boardBtn" class="blue">Leaderboard</button>
+          <button id="ctrlBtn" class="hidden">Controls: Tap</button>
+        </div>
+        <p class="small" id="howTo">Flap with Space or the Up arrow. Down arrow dives. Tap faster to shout louder!</p>
       </div>
-      <button id="playBtn" class="big">Play!</button>
-      <div class="row">
-        <button id="customBtn" class="blue">Customise</button>
-        <button id="boardBtn" class="blue">Leaderboard</button>
-        <button id="ctrlBtn" class="hidden">Controls: Tap</button>
-      </div>
-      <p class="small" id="howTo">Flap with Space or the Up arrow. Down arrow dives. Tap faster to shout louder!</p>
-    </div>
 
-    <!-- Customise the current player -->
-    <div id="custom" class="panel box hidden">
-      <div class="cust">
-        <div class="custLeft">
-          <canvas id="previewCv" width="300" height="300"></canvas>
+      <!-- Customise the current player: changes show on the character flying beside the menu -->
+      <div id="custom" class="pane hidden">
+        <div class="row tabs">
+          <button data-tab="me" class="on">Me</button>
+          <button data-tab="body">Body</button>
+          <button data-tab="style">Style</button>
+        </div>
+        <div id="tab-me" class="tab">
+          <div class="opt"><span>Name</span><input id="nameIn" maxlength="12" autocomplete="off" spellcheck="false"></div>
+          <div class="opt"><span>Photo</span><button id="takeBtn">&#128247; Take</button><button id="chooseBtn">Choose</button></div>
+          <div class="opt"><span>Flap shout</span><button id="recBtn" class="rec">&#9679; Record</button><button id="hearBtn" disabled>&#9654; Hear</button></div>
+          <p id="status">Record a word to shout when you flap.</p>
+        </div>
+        <div id="tab-body" class="tab hidden">
+          <div class="opt"><span>Size</span><div class="choices" data-opt="size"></div></div>
+          <p class="desc" id="desc-size"></p>
+          <div class="opt"><span>Wings</span><div class="choices" data-opt="wings"></div></div>
+          <p class="desc" id="desc-wings"></p>
+          <div class="opt"><span>Colour</span><div class="choices swatches" data-opt="wingCol"></div></div>
+        </div>
+        <div id="tab-style" class="tab hidden">
+          <div class="opt"><span>Hat</span><div class="choices" data-opt="hat"></div></div>
+          <div class="opt"><span>Face</span><div class="choices" data-opt="face"></div></div>
+          <div class="opt"><span>Cape</span><div class="choices" data-opt="cape"></div></div>
+          <div class="opt"><span>Trail</span><div class="choices" data-opt="trail"></div></div>
           <p class="small" id="dragHint"></p>
+        </div>
+        <div class="row custFoot">
           <p class="small coins" id="coinsLine"></p>
+          <button id="delBtn" class="grey">Delete player</button>
+          <button id="custDone" class="big">Done</button>
         </div>
-        <div class="custRight">
-          <div class="row tabs">
-            <button data-tab="me" class="on">Me</button>
-            <button data-tab="body">Body</button>
-            <button data-tab="style">Style</button>
-          </div>
-          <div id="tab-me" class="tab">
-            <div class="opt"><span>Name</span><input id="nameIn" maxlength="12" autocomplete="off" spellcheck="false"></div>
-            <div class="opt"><span>Photo</span><button id="takeBtn">&#128247; Take</button><button id="chooseBtn">Choose</button></div>
-            <div class="opt"><span>Flap shout</span><button id="recBtn" class="rec">&#9679; Record</button><button id="hearBtn" disabled>&#9654; Hear</button></div>
-            <div class="opt"><span>Crash sound</span><button id="recCrashBtn" class="rec">&#9679; Record</button><button id="hearCrashBtn" disabled>&#9654; Hear</button></div>
-            <p id="status">Record a word to shout when you flap, and a sound for when you crash.</p>
-          </div>
-          <div id="tab-body" class="tab hidden">
-            <div class="opt"><span>Size</span><div class="choices" data-opt="size"></div></div>
-            <p class="desc" id="desc-size"></p>
-            <div class="opt"><span>Wings</span><div class="choices" data-opt="wings"></div></div>
-            <p class="desc" id="desc-wings"></p>
-            <div class="opt"><span>Colour</span><div class="choices swatches" data-opt="wingCol"></div></div>
-          </div>
-          <div id="tab-style" class="tab hidden">
-            <div class="opt"><span>Hat</span><div class="choices" data-opt="hat"></div></div>
-            <div class="opt"><span>Face</span><div class="choices" data-opt="face"></div></div>
-            <div class="opt"><span>Cape</span><div class="choices" data-opt="cape"></div></div>
-            <div class="opt"><span>Trail</span><div class="choices" data-opt="trail"></div></div>
-          </div>
-          <div class="row">
-            <button id="delBtn" class="grey">Delete player</button>
-            <button id="custDone" class="big">Done</button>
-          </div>
+      </div>
+
+      <!-- Leaderboard: also fills the start menu's box -->
+      <div id="board" class="pane hidden">
+        <p class="title">Leaderboard</p>
+        <div class="row tabs" id="boardTabs">
+          <button data-bdiff="easy">Easy</button>
+          <button data-bdiff="medium">Medium</button>
+          <button data-bdiff="hard">Hard</button>
         </div>
+        <div id="boardList" class="boardList"></div>
+        <button id="boardBack" class="big">Back</button>
       </div>
     </div>
 
@@ -100,21 +109,6 @@
       </div>
     </div>
 
-    <!-- Leaderboard from the start screen -->
-    <div id="board" class="panel box hidden">
-      <p class="title">Leaderboard</p>
-      <div class="row tabs" id="boardTabs">
-        <button data-bdiff="easy">Easy</button>
-        <button data-bdiff="medium">Medium</button>
-        <button data-bdiff="hard">Hard</button>
-      </div>
-      <div id="boardList" class="boardList"></div>
-      <div class="row">
-        <button id="boardClear" class="grey">Clear scores</button>
-        <button id="boardBack" class="big">Back</button>
-      </div>
-    </div>
-
     <!-- End of a game -->
     <div id="results" class="panel box hidden">
       <p class="title" id="resTitle"></p>
@@ -129,16 +123,16 @@
   <div id="rotate">Turn your phone sideways for a bigger game!</div>
 </div>
 
-<script src="js/core.js"></script>
-<script src="js/look.js"></script>
-<script src="js/face.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/music.js"></script>
-<script src="js/game.js"></script>
-<script src="js/draw.js"></script>
-<script src="js/board.js"></script>
-<script src="js/profiles.js"></script>
-<script src="js/screens.js"></script>
-<script src="js/input.js"></script>
+<script src="js/core.js?v=3"></script>
+<script src="js/look.js?v=3"></script>
+<script src="js/face.js?v=3"></script>
+<script src="js/audio.js?v=3"></script>
+<script src="js/music.js?v=3"></script>
+<script src="js/game.js?v=3"></script>
+<script src="js/draw.js?v=3"></script>
+<script src="js/board.js?v=3"></script>
+<script src="js/profiles.js?v=3"></script>
+<script src="js/screens.js?v=3"></script>
+<script src="js/input.js?v=3"></script>
 </body>
 </html>

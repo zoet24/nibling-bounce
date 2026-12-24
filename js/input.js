@@ -117,10 +117,8 @@ tap($('boardBtn'), openBoard);
 document.querySelectorAll('#custom .tabs button').forEach(b => tap(b, () => setTab(b.dataset.tab)));
 tap($('takeBtn'), takePhoto);
 tap($('chooseBtn'), () => $('fileIn').click());
-tap($('recBtn'), () => record('shout'));
-tap($('recCrashBtn'), () => record('crash'));
+tap($('recBtn'), record);
 tap($('hearBtn'), () => playShout(1));
-tap($('hearCrashBtn'), playCrash);
 tap($('delBtn'), deletePlayer);
 tap($('custDone'), () => { if (!recording) showScreen('menu'); });
 
@@ -133,11 +131,6 @@ tap($('cropDone'), () => { setPlayerFace(cropFace()); openCustom('me'); say('Loo
 // Leaderboard and results
 document.querySelectorAll('[data-bdiff]').forEach(b => tap(b, () => { boardLevel = b.dataset.bdiff; renderBoardTab(); }));
 tap($('boardBack'), () => showScreen('menu'));
-tap($('boardClear'), () => {
-  if (!confirm('Clear all the scores on the ' + DIFFS[boardLevel].name + ' leaderboard? This cannot be undone.')) return;
-  clearBoard(boardLevel);
-  renderBoardTab();
-});
 tap($('resOk'), toMenu);
 tap(muteBtn, () => { ensureAudio(); setMusic(!musicOn); });
 
@@ -196,7 +189,6 @@ function frame(now) {
   last = now;
   update(dt);
   draw();
-  if (view === 'custom') drawPreview(dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

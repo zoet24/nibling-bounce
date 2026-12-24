@@ -135,7 +135,7 @@ function toMenu() {
   state = 'menu'; menuT = 0;
 }
 // On the start screen the character hovers in the space left of the centred menu
-const menuHeroX = () => Math.max(34, (W / 2 - 124) / 2);
+const menuHeroX = () => Math.max(50, (menuCentre() - MENU_HALF) / 2);
 
 const flipped = () => fx.icecream > 0;
 
@@ -242,13 +242,11 @@ function die() {
   shake = 9;
   burst(hero.x, hero.y, ['#ffcc33', '#5fe07a', '#ff6b6b', '#2fb4ff', '#ffffff'], 20, 280);
   stopMusic();
-  // The player's own crash sound if they recorded one, otherwise a sad little tune
-  if (!playCrash()) {
-    tone(520, 0.45, 'square', 0.12, 90);
-    tone(392, 0.2, 'triangle', 0.15, null, 0.5);
-    tone(330, 0.2, 'triangle', 0.15, null, 0.72);
-    tone(262, 0.5, 'triangle', 0.15, null, 0.94);
-  }
+  // A sad little tune
+  tone(520, 0.45, 'square', 0.12, 90);
+  tone(392, 0.2, 'triangle', 0.15, null, 0.5);
+  tone(330, 0.2, 'triangle', 0.15, null, 0.72);
+  tone(262, 0.5, 'triangle', 0.15, null, 0.94);
   if (score() > best) { best = score(); newBest = true; }
   gameOver(score(), coinCount, newBest);   // saves the score and coins, and gets the results ready
 }
@@ -431,7 +429,8 @@ function update(dt) {
 
   if (state === 'menu' || state === 'ready') {
     // Hover and flutter while waiting
-    hero.y = (state === 'menu' ? 135 : 120) + Math.sin(t * 4) * 6;
+    // While customising it hovers almost still, so a face accessory is easy to drag
+    hero.y = (state === 'menu' ? 135 : 120) + Math.sin(t * 4) * (view === 'custom' ? 1.5 : 6);
     hero.vy = Math.cos(t * 4) * 24;
     if (state === 'menu' && Math.sin(t * 4) > 0.97 && hero.flapT <= 0) hero.flapT = 0.25;
   } else if (state === 'play') {

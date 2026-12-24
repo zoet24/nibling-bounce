@@ -3,10 +3,14 @@
 // over the game: start, customise, camera, crop, leaderboard and results.
 
 // ---------- Switching screens ----------
-const SCREENS = ['menu', 'custom', 'cam', 'crop', 'board', 'results'];
+const SCREENS = ['cam', 'crop', 'results'];
 let view = 'menu';   // which screen is showing (null while playing)
 function showScreen(name) {
   view = name;
+  // The start menu, customise and the leaderboard share one box: only its contents change
+  const panes = { menu: 'home', custom: 'custom', board: 'board' };
+  $('menu').classList.toggle('hidden', !(name in panes));
+  for (const [v, id] of Object.entries(panes)) $(id).classList.toggle('hidden', v !== name);
   for (const s of SCREENS) $(s).classList.toggle('hidden', s !== name);
   if (name !== 'cam') stopCamera();
 }
@@ -16,11 +20,8 @@ function showScreen(name) {
 function say(msg) { statusEl.textContent = msg; }
 
 // ---------- Customise ----------
-const previewCv = $('previewCv'), pctx = previewCv.getContext('2d');
 const nameIn = $('nameIn');
 let custTab = 'me';
-// The character on the preview flaps on its own, and opens its head while its shout plays
-const preview = { x: 0, y: 0, vy: 0, size: 1, squish: 0, squishV: 0, dead: false, rot: 0, mouth: 0, flapT: 0, next: 0.4 };
 
 function openCustom(tab = custTab, focusName = false) {
   showScreen('custom');
@@ -31,11 +32,18 @@ function openCustom(tab = custTab, focusName = false) {
 
 function setTab(tab) {
   custTab = tab;
+  if (buying) { buying = null; refreshCustom(); }
   document.querySelectorAll('#custom .tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   for (const k of ['me', 'body', 'style']) $('tab-' + k).classList.toggle('hidden', k !== tab);
 }
 
 const coinsHave = () => (profile && profile.coins) || 0;
+// Items with a price are bought one by one with coins. A first tap asks, a second tap buys.
+const owns = (key, k) => !LOOK_OPTS[key][k].cost || (profile && profile.owned || []).includes(key + ':' + k);
+let buying = null;   // the item waiting for its second tap, as 'hat:crown'
+const shopSay = msg => { $('dragHint').textContent = msg; };
+// What to call an item in a message: 'crown', 'eye patch', 'gold cape', 'rainbow trail'
+const itemName = (key, o) => (o.name || o.label).toLowerCase() + (key === 'cape' || key === 'trail' ? ' ' + key : '');
 
 // Builds the choice buttons for one option, marking the chosen one and any still locked
 function renderChoices(key) {
@@ -54,18 +62,35 @@ function renderChoices(key) {
   }
   for (const [k, o] of Object.entries(LOOK_OPTS[key])) {
     const b = document.createElement('button');
-    const locked = o.cost && coinsHave() < o.cost;
-    b.textContent = locked ? o.label + ' \u{1F512}' + o.cost : o.label;
-    b.title = locked ? o.label + ': collect ' + o.cost + ' coins to unlock' : o.label;
-    if (locked) b.classList.add('locked');
+    const id = key + ':' + k, forSale = !owns(key, k), asking = buying === id;
+    b.textContent = !forSale ? o.label : asking ? 'Buy? \u{1FA99}' + o.cost : o.label + ' \u{1FA99}' + o.cost;
+    b.title = forSale ? o.label + ': ' + o.cost + ' coins' : o.label;
+    if (forSale) b.classList.add(asking ? 'buy' : coinsHave() >= o.cost ? 'forSale' : 'locked');
     if (look[key] === k) b.classList.add('on');
     b.addEventListener('click', () => {
       b.blur();
-      if (locked) { say(o.label + ' unlocks when you have collected ' + o.cost + ' coins. You have ' + coinsHave() + '.'); setTab('me'); return; }
+      if (forSale) {
+        if (coinsHave() < o.cost) {
+          buying = null;
+          refreshCustom();
+          shopSay('The ' + itemName(key, o) + ' costs ' + o.cost + ' coins. You need ' + (o.cost - coinsHave()) + ' more!');
+          return;
+        }
+        if (!asking) {
+          buying = id;
+          refreshCustom();
+          shopSay('Tap again to buy the ' + itemName(key, o) + ' for ' + o.cost + ' coins.');
+          return;
+        }
+        profile.coins -= o.cost;
+        profile.owned.push(id);
+        buying = null;
+      } else buying = null;
       const change = { [key]: k };
       // A new face accessory starts in its usual spot
       if (key === 'face' && FACES[k].x != null) { change.faceX = FACES[k].x; change.faceY = FACES[k].y; }
       setLook(change);
+      if (forSale) shopSay('You bought the ' + itemName(key, o) + '! ' + coinsHave() + ' coins left.');
     });
     box.appendChild(b);
   }
@@ -83,14 +108,12 @@ function refreshCustom() {
   if (document.activeElement !== nameIn) nameIn.value = profile.name;
   $('delBtn').disabled = profiles.length < 2;
   $('hearBtn').disabled = !shout;
-  $('hearCrashBtn').disabled = !crashSound;
   $('recBtn').innerHTML = shout ? '&#9679; Again' : '&#9679; Record';
-  $('recCrashBtn').innerHTML = crashSound ? '&#9679; Again' : '&#9679; Record';
   for (const k of ['size', 'wings', 'wingCol', 'hat', 'face', 'cape', 'trail']) renderChoices(k);
   $('desc-size').textContent = lookSize().desc;
   $('desc-wings').textContent = lookWings().desc;
-  $('coinsLine').textContent = '\u{1FA99} ' + coinsHave() + ' coins collected';
-  $('dragHint').textContent = look.face !== 'none' ? 'Drag the ' + FACES[look.face].label.toLowerCase() + ' to move it' : '';
+  $('coinsLine').textContent = '\u{1FA99} ' + coinsHave() + ' coins to spend';
+  $('dragHint').textContent = look.face !== 'none' ? 'Drag the ' + FACES[look.face].label.toLowerCase() + ' on your character to move it.' : '';
 }
 
 nameIn.addEventListener('input', () => {
@@ -101,55 +124,30 @@ nameIn.addEventListener('input', () => {
 nameIn.addEventListener('change', () => { if (profile) { profile.name = profile.name.trim() || 'Player'; saveProfile(); renderPlayers(); } });
 nameIn.addEventListener('keydown', e => { if (e.key === 'Enter') nameIn.blur(); });
 
-// The preview is the character drawn big, using the same drawing as the game
-// Game pixels to preview pixels, and where the character's centre sits on the preview
-const PREVIEW_K = 2.55, PREVIEW_X = 0.58, PREVIEW_Y = 0.56;
-function drawPreview(dt) {
-  const p = preview;
-  p.next -= dt;
-  if (p.next <= 0) { p.flapT = 0.25; p.next = 0.75; p.squishV -= 10; }
-  p.flapT -= dt;
-  p.squishV += ((0 - p.squish) * 280 - p.squishV * 6.5) * dt;
-  p.squish = Math.max(-1, Math.min(1.2, p.squish + p.squishV * dt));
-  const level = shoutLevel();
-  const want = level > 0 ? 0.15 + level * 0.6 : 0;
-  p.mouth += (want - p.mouth) * Math.min(1, dt * (want > p.mouth ? 30 : 14));
-  p.size += (lookSize().scale - p.size) * Math.min(1, dt * 6);
-
-  const saved = ctx;
-  ctx = pctx;
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, previewCv.width, previewCv.height);
-  ctx.setTransform(PREVIEW_K, 0, 0, PREVIEW_K, previewCv.width * PREVIEW_X, previewCv.height * PREVIEW_Y);
-  ctx.imageSmoothingEnabled = true;
-  drawHero(p, look);
-  ctx = saved;
-}
-
-// Dragging a face accessory on the preview moves it around the face
+// Dragging a face accessory on the character beside the menu moves it around the face
 let faceDrag = null;
-function previewToFace(e) {
-  const r = previewCv.getBoundingClientRect();
-  const k = previewCv.width / r.width, s = PREVIEW_K * preview.size;
-  const x = ((e.clientX - r.left) * k - previewCv.width * PREVIEW_X) / s / R;
-  const y = ((e.clientY - r.top) * k - previewCv.height * PREVIEW_Y) / s / R;
-  return [x, y];
+function canvasToFace(e) {
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+  const s = R * hero.size;
+  return [(x - hero.x) / s, (y - hero.y) / s];
 }
-previewCv.addEventListener('pointerdown', e => {
-  if (look.face === 'none') return;
+cv.addEventListener('pointerdown', e => {
+  if (view !== 'custom' || look.face === 'none') return;
+  const [x, y] = canvasToFace(e);
+  if (Math.hypot(x, y) > 1.3) return;   // only a press on the face picks it up
   faceDrag = e.pointerId;
-  previewCv.setPointerCapture(e.pointerId);
-  const [x, y] = previewToFace(e);
+  cv.setPointerCapture(e.pointerId);
   Object.assign(look, { faceX: clampFace(x), faceY: clampFace(y) });
 });
-previewCv.addEventListener('pointermove', e => {
+cv.addEventListener('pointermove', e => {
   if (e.pointerId !== faceDrag) return;
-  const [x, y] = previewToFace(e);
+  const [x, y] = canvasToFace(e);
   Object.assign(look, { faceX: clampFace(x), faceY: clampFace(y) });
 });
 const endFaceDrag = () => { if (faceDrag === null) return; faceDrag = null; setLook({}); };
-previewCv.addEventListener('pointerup', endFaceDrag);
-previewCv.addEventListener('pointercancel', endFaceDrag);
+cv.addEventListener('pointerup', endFaceDrag);
+cv.addEventListener('pointercancel', endFaceDrag);
 const clampFace = v => Math.max(-0.75, Math.min(0.75, v));
 
 // ---------- Leaderboard ----------
