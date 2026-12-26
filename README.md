@@ -91,7 +91,7 @@ Your shout plays on the first flap and every fifth flap after that. Some power-u
 
 With two voice-changing power-ups at once, the stronger one wins: chilli, then ghost, anvil, burger, broccoli, feather and ice cream.
 
-Power-ups stack. Eat the same thing again while it is still working and the effect gets stronger, up to three times: two burgers make you extra big and slow, and three make you huge. The voice goes further too. Ice cream and the ghost last longer instead, shields add an extra crash each, and burger and broccoli still cancel each other out.
+Power-ups stack. Eat the same thing again while it is still working and the effect gets stronger, up to three times: two burgers make you extra big and slow, and three make you huge. Each one has its own timer, so the effect wears off one step at a time. The voice goes further too. Ice cream and the ghost last longer instead, shields add an extra crash each, and burger and broccoli still cancel each other out.
 
 ## Storms
 

@@ -359,7 +359,8 @@ function drawHud() {
   for (const k of Object.keys(POWERS)) {
     if (k === 'heart') continue;
     if (!n(k)) continue;
-    const left = k === 'shield' ? 1 : fx[k] / (POWERS[k].time * (EXTENDS[k] ? n(k) : 1));
+    // In a stack, the bar is for the next one to wear off
+    const left = k === 'shield' ? 1 : layers[k] ? layers[k][0] / POWERS[k].time : fx[k] / (POWERS[k].time * (EXTENDS[k] ? n(k) : 1));
     drawPower(k, x, n(k));
     if (k !== 'shield') {
       ctx.fillStyle = OUT; ctx.fillRect(x - 9, 47, 18, 4);

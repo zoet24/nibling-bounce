@@ -31,6 +31,17 @@ const STACK_SAY = {
 };
 const EXTENDS = { icecream: true, ghost: true };
 let stacks = {};
+// Each one you eat has its own timer, so a stack wears off one at a time. Seconds left, soonest to run out first.
+// Shields have no timer, and ice cream and ghost just last longer.
+const noLayers = () => ({ burger: [], broccoli: [], magnet: [], chilli: [], feather: [], anvil: [] });
+let layers = noLayers();
+function updateLayers(dt) {
+  for (const k in layers) {
+    layers[k] = layers[k].map(s => s - dt).filter(s => s > 0);
+    stacks[k] = layers[k].length;
+    fx[k] = layers[k][stacks[k] - 1] || 0;
+  }
+}
 // How many of a power-up are working right now (0 when it has run out)
 const n = k => k === 'shield' ? (stacks.shield || 0) : fx[k] > 0 ? (stacks[k] || 1) : 0;
 // Picks the value for the current stack: pick('burger', [normal, 1 burger, 2 burgers, 3 burgers])
@@ -121,6 +132,7 @@ const clouds = Array.from({ length: 15 }, (_, i) => ({ x: i * 100 + Math.random(
 function clearFx() {
   fx = { burger: 0, broccoli: 0, shield: false, magnet: 0, chilli: 0, icecream: 0, feather: 0, anvil: 0, ghost: 0 };
   stacks = {};
+  layers = noLayers();
 }
 
 // Coins in a row climb up a scale that fits the music, then stay on the top note.
@@ -421,7 +433,7 @@ function popup(text, color = '#ffcc33', size = 16) {
 
 function eat(kind) {
   const p = POWERS[kind];
-  if (OPPOSITES[kind]) { fx[OPPOSITES[kind]] = 0; stacks[OPPOSITES[kind]] = 0; }
+  if (OPPOSITES[kind]) { fx[OPPOSITES[kind]] = 0; stacks[OPPOSITES[kind]] = 0; layers[OPPOSITES[kind]] = []; }
   let say = p.say;
   if (kind === 'heart') hearts = Math.min(heartLimit, hearts + 1);
   else {
@@ -429,6 +441,7 @@ function eat(kind) {
     stacks[kind] = Math.min(MAX_STACK, was + 1);
     if (kind === 'shield') fx.shield = true;
     else fx[kind] = EXTENDS[kind] && was ? Math.min(p.time * MAX_STACK, fx[kind] + p.time) : p.time;
+    if (layers[kind]) layers[kind] = [...layers[kind], p.time].slice(-MAX_STACK);   // a fourth replaces the oldest
     say = STACK_SAY[kind][stacks[kind] - 1];
     if (kind === 'anvil' && storm > 0) say += ' NO WIND!';
   }
@@ -557,6 +570,7 @@ function update(dt) {
 
   // Power-up timers and what they do
   for (const k of Object.keys(fx)) if (typeof fx[k] === 'number') fx[k] = Math.max(0, fx[k] - dt);
+  updateLayers(dt);
   invuln = Math.max(0, invuln - dt);
   updateChilliShout(dt);
   updateSmoke(dt);
