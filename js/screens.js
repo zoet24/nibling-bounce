@@ -159,7 +159,7 @@ function openBoard() {
 }
 function renderBoardTab() {
   document.querySelectorAll('[data-bdiff]').forEach(b => b.classList.toggle('on', b.dataset.bdiff === boardLevel));
-  renderBoard($('boardList'), boardLevel, null);
+  renderBoard($('boardList'), boardLevel, myBestId(boardLevel));
 }
 
 // ---------- Results at the end of a game ----------

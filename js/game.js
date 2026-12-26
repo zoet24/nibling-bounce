@@ -126,9 +126,8 @@ function start() {
 
 // After a crash the results show where you came on the leaderboard,
 // then the game goes back to the start screen so the next player can get ready.
-let lastGame = null, menuT = 0;
+let menuT = 0;
 function toMenu() {
-  if (state === 'dead') lastGame = { score: score(), coins: coinCount, newBest };
   showScreen('menu');
   stopMusic();
   reset();

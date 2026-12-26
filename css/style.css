@@ -40,6 +40,13 @@ button[data-diff].on, .tabs button.on { background: #ffcc33; outline: .12em soli
 .players img { width: 3em; height: 3em; border-radius: 50%; border: .12em solid #2b1d14; background: #ffd166; }
 .players .add { font-size: 1.5em; line-height: 1.9em; width: 1.9em; height: 1.9em; }
 
+/* Coloured labels saying which level a score is from */
+.lv { box-sizing: border-box; font-size: .8em; text-align: center; text-transform: uppercase; color: #2b1d14;
+  text-shadow: none; border-radius: .25em; padding: .1em 0; white-space: nowrap; }
+.lv.easy { background: #5fe07a; }
+.lv.medium { background: #ffcc33; }
+.lv.hard { background: #ff8a8a; }
+
 /* Customise: fills the start menu's box in place of its usual contents */
 #custom { align-items: stretch; gap: .3em; height: 100%; }
 #custom > .row { justify-content: center; }
@@ -66,21 +73,25 @@ button[data-diff].on, .tabs button.on { background: #ffcc33; outline: .12em soli
 
 /* Leaderboard */
 #board { gap: .25em; height: 100%; }
-#board button.big { font-size: .8em; padding: .25em 1em; }
+#board button.big { font-size: .7em; padding: .25em 1em; }
 #boardList { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 #board p.title { font-size: .8em; }
 #boardList { gap: .04em; }
 #boardList .line { font-size: .5em; padding: 0 .4em; }
-#boardList img { width: 1.4em; height: 1.4em; }
+#boardList img { width: 1.25em; height: 1.25em; }
 #results { top: 30%; width: 24em; z-index: 2; }
 .boardList { display: flex; flex-direction: column; gap: .15em; width: 100%; }
 .boardList .line { display: flex; align-items: center; gap: .45em; font-size: .55em; font-weight: bold; padding: .12em .4em;
   border-radius: .2em; background: rgba(255, 255, 255, .07); }
 .boardList .line.me { background: #ffcc33; color: #2b1d14; text-shadow: none; }
-.boardList .rank { width: 1.8em; text-align: right; }
+.boardList .line.me .lv { outline: .1em solid #2b1d14; }
+/* Your own row, when you rank below the ones shown */
+.boardList .line.far { margin-top: .3em; }
+.boardList .rank { width: 2.4em; flex: none; text-align: right; }
 .boardList img { width: 1.6em; height: 1.6em; border-radius: 50%; border: .1em solid #2b1d14; background: #ffd166; }
 .boardList .nm { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .boardList .kit { opacity: .75; font-size: .85em; }
+.boardList .lv { width: 5em; }
 .boardList .sc { width: 4.5em; text-align: right; }
 .boardList .empty { font-size: .55em; opacity: .8; padding: .6em; }
 #topBtns { position: absolute; top: .35em; left: 50%; transform: translateX(-50%); display: flex; gap: .4em; }

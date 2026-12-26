@@ -64,7 +64,6 @@ async function selectProfile(p) {
   }
   shout = dataToSound(p.shout);
   best = playerBest();
-  lastGame = null;
   hero.size = lookSize().scale;
   const f = await faceFromURL(p.faceURL);
   if (my !== switching) return;   // someone picked another player while this face was loading
@@ -171,6 +170,7 @@ async function loadProfiles() {
     profiles.push(p);
     await saveProfile(p);
   }
+  addMissingBests();
   const current = profiles.find(p => p.id === store.get(CURRENT_KEY)) || profiles[0];
   await selectProfile(current);
 }

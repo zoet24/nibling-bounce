@@ -37,7 +37,7 @@ Sizes, wings and wing colours are always free, because they change how you fly r
 
 ## Leaderboard
 
-The Leaderboard button shows the top 10 scores for each level, with the player's face and the size and wings they flew with. After each game you see your score and where it landed. The leaderboard is kept on each device, so players compete with whoever else plays on the same phone, tablet or laptop.
+The Leaderboard button shows the top 10 scores for each level, with the player's face and the size and wings they flew with. The All time tab shows the best 10 scores from all three levels together, each labelled with the level it was played on. Your own best score is highlighted on every tab, and if it's outside the top 10 it shows as an extra row at the bottom with your rank. After each game you see your score and where it landed. The leaderboard is kept on each device, so players compete with whoever else plays on the same phone, tablet or laptop.
 
 ## How to play
 

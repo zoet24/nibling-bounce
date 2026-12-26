@@ -341,10 +341,6 @@ function draw() {
     [...title].forEach((ch, i) => {
       text(ch, x0 + i * cw, 34 + Math.sin(t * 5 + i * 0.6) * 5, 32, i < 7 ? '#ffcc33' : '#5fe07a');
     });
-    if (lastGame) {
-      text('You scored ' + lastGame.score + '!' + (lastGame.newBest ? '  NEW BEST!' : '   ' + D.name + ' best: ' + best),
-        W / 2, 60, 10, lastGame.newBest ? '#ffcc33' : '#ffffff');
-    } else if (best) text(D.name + ' best: ' + best, W / 2, 60, 10, '#ffffff');
   } else {
     drawHud();
     for (const p of popups) {
