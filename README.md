@@ -21,9 +21,9 @@ Each player on the start screen keeps their own name, face, shout, look, coins a
 
 | Wings | What they do |
 |---|---|
-| Small | Lots of little flaps with gentle gravity, so you have more control |
+| Small | Lots of little flaps with gentle gravity, so you have more control, but storms toss you about |
 | Medium | A good all-rounder |
-| Big | Every flap lifts you a long way, but big wings slow you down |
+| Big | Every flap lifts you a long way, but big wings slow you down. They keep you steady in storms |
 
 The first item in each Style row is free. The rest cost coins, which players collect in their games and spend in the Style tab. Tap an item to try it on, then tap again to buy it. Players can try on anything, even if they can't afford it yet. Bought items stay with that player.
 
@@ -40,6 +40,12 @@ Sizes, wings and wing colours are always free, because they change how you fly r
 
 The top left of the start screen shows the player's best score on the chosen level and how many hearts they'll start with. Both change as you switch player, level or size. The speedometer in the bottom left corner shows how fast you'll start, and the scenery moves at that speed. During a game it follows your real speed, shaking when you go really fast and smoking when you eat a chilli.
 
+## Accessibility
+
+- **Phones:** buttons are at least 40 pixels tall and text is at least 12 pixels. The tabs and bottom buttons stay put while the rest of the menu scrolls, and long rows swipe sideways.
+- **Less motion:** if your device is set to reduce motion, the screen and the speedometer don't shake, and lightning doesn't flash the whole sky.
+- **Screen readers:** the menus are labelled, but the game itself needs sight.
+
 ## Leaderboard
 
 The Leaderboard button shows the top 10 scores for each level, with the player's face and the size and wings they flew with. The All time tab shows the best 10 scores from all three levels together, each labelled with the level it was played on. Your own best score is highlighted on every tab, and if it's outside the top 10 it shows as an extra row at the bottom with your rank. After each game you see your score and where it landed. The leaderboard is kept on each device, so players compete with whoever else plays on the same phone, tablet or laptop.
@@ -47,7 +53,7 @@ The Leaderboard button shows the top 10 scores for each level, with the player's
 ## How to play
 
 - **Computer:** Space or the Up arrow flaps. M turns the music on or off, S does the same for sound effects and shouts, and F switches to full screen.
-- **Phone:** tap anywhere to flap. Turn the phone sideways for a bigger screen. The Controls button switches to Flick mode, where you flick the phone upwards to flap.
+- **Phone:** tap anywhere to flap. Phones need to be held sideways. Turning one upright pauses the game. The Controls button switches to Flick mode, where you flick the phone upwards to flap.
 - The game stretches to fill the width of any screen. The Full screen button hides the browser bars. iPhones don't allow full screen for web pages, so tap Share, then "Add to Home Screen", and open the game from there instead.
 
 ## Levels
@@ -79,7 +85,7 @@ Your shout plays on the first flap and every fifth flap after that. Some power-u
 | Chilli | Speed burst and double points from coins | High and fast, nonstop until the chilli wears off |
 | Ice cream | Brain freeze: gravity flips upside down | Shivery and wobbly |
 | Feather | Floaty gravity | High and floaty |
-| Anvil | Drops like a stone | Very deep and very slow |
+| Anvil | Drops like a stone, but blocks the wind in a storm | Very deep and very slow |
 | Ghost | Fly through blocks for a few seconds | Spooky echo |
 | Heart | One extra heart, up to 5 (more if you bought extra hearts) | Normal |
 
@@ -89,7 +95,15 @@ Power-ups stack. Eat the same thing again while it is still working and the effe
 
 ## Storms
 
-Every 2000 points a storm blows in for 10 seconds. The sky goes dark, rain pours, lightning flashes with thunder, the music goes wild and the blocks shake. A snack appears in every gap and between the columns. Then the sun comes back out.
+The first storm comes 30 to 45 seconds into a game. Each one lasts 10 to 20 seconds, with a rumble of thunder and a darker sky about 3 seconds before. Rain pours, lightning flashes, the music goes wild, the blocks shake and there's a snack in every gap.
+
+Gusts of wind blow you up, down, left and right, and arrows show which way. Big wings halve the push, small wings make it stronger, and an anvil blocks it. Get through a storm and you earn bonus coins to spend.
+
+| | Easy | Medium | Hard |
+|---|---|---|---|
+| Calm between storms | 45 to 70 seconds | 35 to 55 seconds | 25 to 40 seconds |
+| Gust strength | Gentle | Strong | Fierce |
+| Coins for surviving | 5 | 10 | 15 |
 
 ## Privacy
 

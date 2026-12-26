@@ -247,7 +247,7 @@ function drawHero(h = hero, L = look) {
   ctx.save();
   ctx.translate(h.x, h.y);
   if (fx.ghost > 0) ctx.globalAlpha = 0.45;
-  if (invuln > 0 && Math.floor(t * 12) % 2) ctx.globalAlpha = 0.35;
+  if (invuln > 0 && (calm() || Math.floor(t * 12) % 2)) ctx.globalAlpha = calm() ? 0.55 : 0.35;
 
   if (state === 'menu' ? startShields() > 0 : fx.shield) {
     const sr = R * h.size + 7 + Math.sin(t * 5);
@@ -312,7 +312,7 @@ function drawSpeedo() {
   const x = 0, y = 0, r = 29, real = dialSpeed / 2, red = real >= 90;
   ctx.save();
   ctx.translate(DIAL_X, DIAL_Y); ctx.scale(DIAL_SIZE, DIAL_SIZE);
-  if (real > SHAKE_FROM) {
+  if (real > SHAKE_FROM && !calm()) {
     const k = 0.25 + 0.75 * Math.min(1, (real - SHAKE_FROM) / (SHAKE_FULL - SHAKE_FROM));
     ctx.translate((Math.random() - 0.5) * 7 * k, (Math.random() - 0.5) * 5 * k);
     ctx.rotate((Math.random() - 0.5) * 0.16 * k);
@@ -332,7 +332,7 @@ function drawSpeedo() {
     ctx.beginPath(); ctx.moveTo(x + c * (r - 9), y + s * (r - 9)); ctx.lineTo(x + c * (r - 6), y + s * (r - 6)); ctx.stroke();
   }
   // In the red the needle rattles
-  const a = angle(mph) + (red ? Math.sin(t * 47) * 0.05 - 0.05 : 0);
+  const a = angle(mph) + (red && !calm() ? Math.sin(t * 47) * 0.05 - 0.05 : 0);
   ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff';
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * (r - 7), y + Math.sin(a) * (r - 7)); ctx.stroke();
   ell(x, y, 3, 3, '#ff5a5a', OUT);
@@ -373,7 +373,7 @@ function draw() {
   ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
   ctx.imageSmoothingEnabled = true;
   ctx.save();
-  if (shake > 0.3) ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+  if (shake > 0.3 && !calm()) ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
   drawBackground();
   drawColumns();
   drawSand();
@@ -399,7 +399,7 @@ function draw() {
   if (state === 'menu') {
     const title = 'NIBLING BOUNCE';
     const cw = 20;
-    const x0 = W / 2 - (title.length - 1) * cw / 2;
+    const x0 = W / 2 - (title.length - 1) * cw / 2;   // always in the middle of the screen
     [...title].forEach((ch, i) => {
       text(ch, x0 + i * cw, 42 + Math.sin(t * 5 + i * 0.6) * 4, 32, i < 7 ? '#ffcc33' : '#5fe07a');
     });
@@ -419,7 +419,6 @@ function draw() {
       text('Fly through the gaps. Grab coins and snacks!', hx, 102, 11, '#ffe27a');
     }
     if (state === 'play' && flipped() && Math.floor(t * 4) % 2) text('UPSIDE DOWN!', W / 2, 44, 13, '#9fe4ff');
-    if (state === 'play' && storm > 0) text('STORM ' + Math.ceil(storm), W / 2, flipped() ? 58 : 44, 11, '#c9d6ff');
     if (state === 'dead') {
       text('OUCH!', W / 2, 46, 36, '#ff6b6b');
     }

@@ -48,6 +48,7 @@ const SIZES = {
 
 // Wings change how you fly.
 //   lift: how hard each flap pushes   gravity and fall: how fast you drop   speed: wind drag   draw: how big they look
+//   gusts: how much storms push you about
 const WINGS = {
   small: {
     label: "Small",
@@ -56,7 +57,8 @@ const WINGS = {
     fall: 0.8,
     speed: 1,
     draw: 0.72,
-    desc: "Fast and frantic.",
+    gusts: 1.4,
+    desc: "Fast and frantic, but storms toss you about.",
   },
   medium: {
     label: "Medium",
@@ -65,6 +67,7 @@ const WINGS = {
     fall: 1,
     speed: 1,
     draw: 1,
+    gusts: 1,
     desc: "A good all-rounder.",
   },
   large: {
@@ -74,10 +77,13 @@ const WINGS = {
     fall: 1,
     speed: 0.93,
     draw: 1.35,
-    desc: "Slow and heavy.",
+    gusts: 0.5,
+    desc: "Slow and heavy, but steady in storms.",
   },
 };
 
+// What the wing colours are called, in the same order
+const WING_COL_NAMES = ["White", "Yellow", "Pink", "Light blue", "Green", "Purple", "Red", "Dark grey"];
 const WING_COLS = [
   "#ffffff",
   "#ffcc33",

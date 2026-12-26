@@ -24,7 +24,7 @@ button { font: inherit; font-weight: bold; font-size: .62em; text-transform: upp
   background: #ffcc33; border: .15em solid #2b1d14; box-shadow: 0 .22em 0 #2b1d14; padding: .3em .7em;
   border-radius: .2em; cursor: pointer; white-space: nowrap; }
 button.big { font-size: 1em; background: #5fe07a; padding: .3em 1.2em; }
-button.rec { background: #ff6b6b; color: #fff; text-shadow: .06em .06em 0 #2b1d14; }
+button.rec { background: #ff6b6b; }
 button:active:not(:disabled) { transform: translateY(.18em); box-shadow: 0 .04em 0 #2b1d14; }
 button:disabled { opacity: .55; cursor: default; }
 button.blue { background: #2fb4ff; }
@@ -66,16 +66,18 @@ button[data-diff] { display: inline-flex; align-items: center; gap: .3em; }
 .choices { display: flex; gap: .3em; flex-wrap: wrap; flex: 1; }
 .choices button { background: #3a3a5a; color: #fff; text-shadow: .06em .06em 0 #000; }
 .choices button.on { background: #ffcc33; color: #2b1d14; text-shadow: none; outline: .14em solid #fff; }
-.choices button.locked { background: #55556a; color: #c8c8d6; }
+.choices button.locked { background: #4a4a5e; color: #d6d6e2; }
 .choices button.forSale { background: #3a3a5a; color: #ffcc33; }
 .choices button.buy { background: #5fe07a; color: #2b1d14; text-shadow: none; outline: .14em solid #fff; }
-.choices button.owned:disabled { opacity: 1; outline: none; }
+.choices button:disabled { opacity: 1; background: #2a2a3e; color: #b8b8c8; border-style: dashed; border-color: #6a6a80; box-shadow: none; }
+.choices button.owned:disabled { background: #ffcc33; color: #2b1d14; border: .15em solid #2b1d14; box-shadow: 0 .22em 0 #2b1d14; outline: none; }
 .swatches button { width: 1.8em; height: 1.8em; padding: 0; }
 .desc { font-size: .5em !important; color: #c9d6ff; text-align: left; margin: 0 !important; }
 #nameIn { font: inherit; font-weight: bold; font-size: .62em; width: 10em; padding: .2em .4em; border: .15em solid #2b1d14;
   border-radius: .2em; background: #fff; color: #2b1d14; user-select: text; -webkit-user-select: text; }
 #status { min-height: 2.4em; }
-#dragHint { text-align: left; }
+#dragHint, #shopHint { text-align: left; }
+#dragHint:empty, #shopHint:empty { display: none; }
 .custFoot { justify-content: flex-end !important; }
 .custFoot .coins { flex: 1; text-align: left; color: #ffcc33; }
 .custFoot button.big { font-size: .8em; padding: .25em 1em; }
@@ -115,3 +117,78 @@ button[data-diff] { display: inline-flex; align-items: center; gap: .3em; }
 
 /* Screens that cover the game are solid, so the title behind doesn't show through */
 #crop, #cam { background: #1b1b2f; }
+
+/* Phones held upright: a message instead of the game */
+#turn { display: none; }
+.upright #wrap { visibility: hidden; }
+.upright #turn { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.2em; padding: 0 1.5em; color: #ffe27a; text-align: center; font-weight: bold; font-size: 24px; }
+#turn p { margin: 0; }
+#turn .tip { font-size: 16px; color: #c9d6ff; }
+.turnPhone { width: 56px; height: 100px; box-sizing: border-box; border: 6px solid #ffcc33; border-radius: 12px; animation: turnPhone 2.4s ease-in-out infinite; }
+@keyframes turnPhone { 0%, 25% { transform: rotate(0); } 60%, 100% { transform: rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) { .turnPhone { animation: none; transform: rotate(90deg); } }
+
+/* Phones held sideways: sizes are in real pixels here, so buttons are easy to hit and text is readable
+     whatever the size of the screen. The menu sits under the title. Tabs stay at the top and the buttons at the bottom,
+   and what's between them scrolls. */
+#stage.phone button { min-width: 44px; min-height: 44px; font-size: 13px; padding: 0 10px; }
+#stage.phone button.big { font-size: 18px; padding: 0 22px; }
+#stage.phone .panel p { font-size: 14px; }
+#stage.phone .panel p.small, #stage.phone p.desc, #stage.phone #status { font-size: 12px !important; line-height: 1.25; }
+#stage.phone .box { padding: 5px 10px 8px; }
+#stage.phone .row { gap: 8px; }
+#stage.phone #menu { top: 23%; bottom: 5px; height: auto; }
+#stage.phone[data-view="menu"] #menu { bottom: 53px; }
+#stage.phone .pane { gap: 6px; }
+#stage.phone #gameBtns { top: auto; bottom: 5px; gap: 6px; }
+#stage.phone #gameBtns button { font-size: 12px; padding: 0 8px; }
+/* Start menu: Customise, Play and Leaderboard share the last row */
+#stage.phone #home { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 8px; max-height: 100%; overflow-y: auto; }
+#stage.phone #home > p, #stage.phone #home > .players, #stage.phone #home > .diffs { flex: 0 0 100%; }
+#stage.phone #home > .diffs { justify-content: center; }
+#stage.phone #home > .row:not(.diffs) { display: contents; }
+#stage.phone #customBtn { order: 1; }
+#stage.phone #playBtn { order: 2; }
+#stage.phone #boardBtn { order: 3; }
+#stage.phone .players button:first-child { margin-left: auto; }
+#stage.phone .players button:last-child { margin-right: auto; }
+.moreDown { mask-image: linear-gradient(#000 calc(100% - 26px), transparent); -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
+.moreRight { mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent); }
+#stage.phone:not([data-view="menu"]):not([data-view="results"]) #gameBtns { display: none; }
+#stage.phone .players { max-width: 100%; box-sizing: border-box; gap: 6px; padding: 3px 3px 5px; }
+#stage.phone .players button { flex: none; min-width: 60px; font-size: 12px; padding: 3px 6px; gap: 1px; }
+#stage.phone .players img { width: 28px; height: 28px; }
+#stage.phone .players .add { font-size: 20px; width: 30px; height: 30px; line-height: 30px; }
+#stage.phone #custom { gap: 5px; }
+#stage.phone #status { min-height: 0; }
+#stage.phone .tab > p { flex: none; }
+#stage.phone .tab { gap: 5px; overflow-y: auto; padding: 2px; }
+#stage.phone .opt { flex-wrap: nowrap; gap: 6px; flex: none; }
+#stage.phone .opt > span { font-size: 13px; width: 52px; flex: none; }
+#stage.phone .choices { flex-wrap: nowrap; gap: 6px; overflow-x: auto; min-width: 0; padding: 2px 3px 4px; scrollbar-width: none; }
+#stage.phone .choices button { flex: none; min-height: 40px; min-width: 44px; font-size: 12px; padding: 0 7px; }
+#stage.phone .swatches button { width: 40px; min-width: 40px; height: 40px; padding: 0; }
+#stage.phone #nameIn { font-size: 16px; height: 44px; box-sizing: border-box; }
+#stage.phone #boardTabs + .boardList .line, #stage.phone #resList .line { font-size: 13px; padding: 2px 6px; }
+#stage.phone #board p.title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#stage.phone #boardList { gap: 3px; }
+#stage.phone .boardList img { width: 20px; height: 20px; }
+#stage.phone .boardList .kit { font-size: 12px; }
+#stage.phone .boardList .lv { font-size: 12px; }
+#stage.phone .boardList .empty { font-size: 14px; }
+/* Your own row stays in view while the rest scroll */
+#stage.phone .boardList .line.me { position: sticky; top: 0; bottom: 0; z-index: 1; }
+#stage.phone .boardList .sc { width: 3.6em; }
+#stage.phone #results { top: 25%; bottom: 53px; width: 440px; max-width: 62%; box-sizing: border-box; gap: 4px; }
+#stage.phone #resList { flex: 1; min-height: 0; overflow-y: auto; gap: 2px; }
+#stage.phone #crop, #stage.phone #cam { top: 3%; }
+#stage.phone #cropCv { width: 40vh; height: 40vh; }
+#stage.phone #camVideo { height: 55vh; width: 73vh; }
+#stage.phone #zoom { width: 220px; height: 44px; }
+#stage.phone #toast { font-size: 14px; }
+/* The smallest phones */
+@media (max-height: 350px) {
+  #stage.phone #home > p:first-child { display: none; }
+  #stage.phone .tab { gap: 2px; }
+}

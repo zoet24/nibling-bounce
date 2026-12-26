@@ -3,6 +3,7 @@
 
 // ---------- Input ----------
 function press() {
+  if (upright) return;
   ensureAudio();
   if (state === 'ready') { state = 'play'; useExtras(); flap(); }
   else if (state === 'play') flap();
@@ -49,6 +50,7 @@ function setCtrl(mode) {
   ctrl = mode;
   store.set('nibling-bounce-ctrl', mode);
   ctrlBtn.textContent = mode === 'flick' ? 'Controls: Flick' : 'Controls: Tap';
+  placeBtns();
 }
 
 // iPhones only send motion after this is asked during a tap, so it is asked on taps while in flick mode.
@@ -77,6 +79,7 @@ try { const p = window.claude && window.claude.use && window.claude.use('permiss
 
 if (isTouch && 'DeviceMotionEvent' in window) {
   ctrlBtn.classList.remove('hidden');
+  placeBtns();
   if (store.get('nibling-bounce-ctrl') === 'flick') setCtrl('flick');
 }
 
@@ -165,12 +168,14 @@ function toggleFullscreen() {
 }
 
 function updateFs() {
-  fsBtn.innerHTML = fsOn() ? '&#x26F6; Exit full screen' : '&#x26F6; Full screen';
+  const label = fsOn() ? 'Exit full screen' : 'Full screen';
+  fsBtn.innerHTML = '&#x26F6; ' + label;
   setTimeout(fit, 100);
 }
 document.addEventListener('fullscreenchange', updateFs);
 document.addEventListener('webkitfullscreenchange', updateFs);
 if (navigator.standalone) fsBtn.classList.add('hidden');   // already opened from the home screen
+updateFs();
 tap(fsBtn, toggleFullscreen);
 addEventListener('keydown', e => {
   if (e.code === 'KeyF' && !e.repeat && e.target.tagName !== 'INPUT') toggleFullscreen();
@@ -179,11 +184,18 @@ document.querySelectorAll('[data-diff]').forEach(b => tap(b, () => setDiff(b.dat
 setDiff(diff);
 
 // ---------- Loop ----------
-let last = performance.now();
+let last = performance.now(), paused = false, frames = 0;
 function frame(now) {
   const dt = Math.min(1 / 30, (now - last) / 1000);
   last = now;
-  update(dt);
+  // Turning a phone upright pauses the game. Turning it back gives a moment to get going again.
+  if (upright !== paused) {
+    paused = upright;
+    if (actx) paused ? actx.suspend() : actx.resume();
+    if (!paused && state === 'play') invuln = Math.max(invuln, 1.6);
+  }
+  if (!paused) update(dt);
+  if (view !== null && ++frames % 10 === 0) markMore();
   draw();
   requestAnimationFrame(frame);
 }

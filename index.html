@@ -9,19 +9,20 @@
 
 <!-- Bump ?v= on every file after a change, so browsers fetch the new files together
      instead of mixing cached old scripts with the new page. -->
-<link rel="stylesheet" href="css/style.css?v=28">
+<link rel="stylesheet" href="css/style.css?v=37">
 </head>
 <body>
 <div id="wrap">
-  <div id="stage">
-    <canvas id="game"></canvas>
+  <div id="stage" data-view="menu">
+    <canvas id="game" role="img" aria-label="Nibling Bounce, a game where you flap through the gaps between columns of blocks"></canvas>
     <!-- Under the menu. Hidden on touch screens during a game, so taps to flap don't hit them -->
     <div id="gameBtns">
       <button id="muteBtn">&#9835; Music on</button>
       <button id="sfxBtn"></button>
+      <button id="ctrlBtn" class="hidden">Controls: Tap</button>
       <button id="fsBtn">&#x26F6; Full screen</button>
     </div>
-    <div id="toast" class="hidden"></div>
+    <div id="toast" class="hidden" role="status"></div>
 
     <!-- Start screen -->
     <!-- The start menu. Customise swaps its contents in the same box, so the box keeps its shape. -->
@@ -30,15 +31,14 @@
         <p>Who's playing?</p>
         <div id="players" class="players"></div>
         <div class="row diffs">
-          <button data-diff="easy"><span>Easy</span><span class="coin"></span><span>x1</span></button>
-          <button data-diff="medium"><span>Medium</span><span class="coin"></span><span>x2</span></button>
-          <button data-diff="hard"><span>Hard</span><span class="coin"></span><span>x3</span></button>
+          <button data-diff="easy"><span>Easy</span><span class="coin" role="img" aria-label="coins"></span><span>x1</span></button>
+          <button data-diff="medium"><span>Medium</span><span class="coin" role="img" aria-label="coins"></span><span>x2</span></button>
+          <button data-diff="hard"><span>Hard</span><span class="coin" role="img" aria-label="coins"></span><span>x3</span></button>
         </div>
         <button id="playBtn" class="big">Play!</button>
         <div class="row">
           <button id="customBtn" class="blue">Customise</button>
           <button id="boardBtn" class="blue">Leaderboard</button>
-          <button id="ctrlBtn" class="hidden">Controls: Tap</button>
         </div>
         <p class="small" id="howTo">Fly with Space or the Up arrow.</p>
       </div>
@@ -52,33 +52,34 @@
           <button data-tab="extras">Extras</button>
         </div>
         <div id="tab-me" class="tab">
-          <div class="opt"><span>Name</span><input id="nameIn" maxlength="12" autocomplete="off" spellcheck="false"></div>
+          <div class="opt"><span>Name</span><input id="nameIn" aria-label="Name" maxlength="12" autocomplete="off" spellcheck="false"></div>
           <div class="opt"><span>Photo</span><button id="takeBtn">&#128247; Take</button><button id="chooseBtn">Choose</button></div>
           <div class="opt"><span>Shout</span><button id="recBtn" class="rec">&#9679; Record</button><button id="hearBtn" disabled>&#9654; Hear</button></div>
-          <p id="status"></p>
+          <p id="status" role="status"></p>
+          <div class="opt"><span>Player</span><button id="delBtn" class="grey">Delete player</button></div>
         </div>
         <div id="tab-body" class="tab hidden">
-          <div class="opt"><span>Size</span><div class="choices" data-opt="size"></div></div>
+          <div class="opt"><span>Size</span><div role="group" aria-label="Size" class="choices" data-opt="size"></div></div>
           <p class="desc" id="desc-size"></p>
-          <div class="opt"><span>Wings</span><div class="choices" data-opt="wings"></div></div>
+          <div class="opt"><span>Wings</span><div role="group" aria-label="Wings" class="choices" data-opt="wings"></div></div>
           <p class="desc" id="desc-wings"></p>
-          <div class="opt"><span>Colour</span><div class="choices swatches" data-opt="wingCol"></div></div>
+          <div class="opt"><span>Colour</span><div role="group" aria-label="Colour" class="choices swatches" data-opt="wingCol"></div></div>
         </div>
         <div id="tab-style" class="tab hidden">
-          <div class="opt"><span>Hat</span><div class="choices" data-opt="hat"></div></div>
-          <div class="opt"><span>Face</span><div class="choices" data-opt="face"></div></div>
-          <div class="opt"><span>Cape</span><div class="choices" data-opt="cape"></div></div>
-          <div class="opt"><span>Trail</span><div class="choices" data-opt="trail"></div></div>
-          <p class="small" id="dragHint"></p>
+          <div class="opt"><span>Hat</span><div role="group" aria-label="Hat" class="choices" data-opt="hat"></div></div>
+          <div class="opt"><span>Face</span><div role="group" aria-label="Face" class="choices" data-opt="face"></div></div>
+          <p class="small" id="dragHint" role="status"></p>
+          <div class="opt"><span>Cape</span><div role="group" aria-label="Cape" class="choices" data-opt="cape"></div></div>
+          <div class="opt"><span>Trail</span><div role="group" aria-label="Trail" class="choices" data-opt="trail"></div></div>
+          <p class="small" id="shopHint" role="status"></p>
         </div>
         <div id="tab-extras" class="tab hidden">
-          <div class="opt"><span>Hearts</span><div class="choices" data-extra="hearts"></div></div>
-          <div class="opt"><span>Shields</span><div class="choices" data-extra="shields"></div></div>
-          <p class="desc" id="extraHint"></p>
+          <div class="opt"><span>Hearts</span><div role="group" aria-label="Hearts" class="choices" data-extra="hearts"></div></div>
+          <div class="opt"><span>Shields</span><div role="group" aria-label="Shields" class="choices" data-extra="shields"></div></div>
+          <p class="desc" id="extraHint" role="status"></p>
         </div>
         <div class="row custFoot">
           <p class="small coins" id="coinsLine"></p>
-          <button id="delBtn" class="grey">Delete player</button>
           <button id="custDone" class="big">Done</button>
         </div>
       </div>
@@ -111,7 +112,7 @@
     <div id="crop" class="panel box hidden">
       <p>Drag your face into the circle</p>
       <canvas id="cropCv" width="300" height="300"></canvas>
-      <div class="row"><p>&minus;</p><input id="zoom" type="range" min="1" max="4" step="0.01" value="1"><p>+</p></div>
+      <div class="row"><p>&minus;</p><input id="zoom" aria-label="Zoom the photo" type="range" min="1" max="4" step="0.01" value="1"><p>+</p></div>
       <div class="row">
         <button id="cropCancel" class="grey">Cancel</button>
         <button id="cropDone" class="big">Done</button>
@@ -129,19 +130,25 @@
     <input id="fileIn" type="file" accept="image/*" hidden>
     <input id="camIn" type="file" accept="image/*" capture="user" hidden>
   </div>
-  <div id="rotate">Turn your phone sideways for a bigger game!</div>
+  <div id="rotate">Turn your tablet sideways for a bigger game!</div>
+</div>
+<!-- Covers the page while a phone is held upright -->
+<div id="turn" role="alert">
+  <div class="turnPhone"></div>
+  <p>Turn your phone sideways to play!</p>
+  <p class="tip">Nothing happening? Switch off your phone's rotation lock.</p>
 </div>
 
-<script src="js/core.js?v=28"></script>
-<script src="js/look.js?v=28"></script>
-<script src="js/face.js?v=28"></script>
-<script src="js/audio.js?v=28"></script>
-<script src="js/music.js?v=28"></script>
-<script src="js/game.js?v=28"></script>
-<script src="js/draw.js?v=28"></script>
-<script src="js/board.js?v=28"></script>
-<script src="js/profiles.js?v=28"></script>
-<script src="js/screens.js?v=28"></script>
-<script src="js/input.js?v=28"></script>
+<script src="js/core.js?v=37"></script>
+<script src="js/look.js?v=37"></script>
+<script src="js/face.js?v=37"></script>
+<script src="js/audio.js?v=37"></script>
+<script src="js/music.js?v=37"></script>
+<script src="js/game.js?v=37"></script>
+<script src="js/draw.js?v=37"></script>
+<script src="js/board.js?v=37"></script>
+<script src="js/profiles.js?v=37"></script>
+<script src="js/screens.js?v=37"></script>
+<script src="js/input.js?v=37"></script>
 </body>
 </html>

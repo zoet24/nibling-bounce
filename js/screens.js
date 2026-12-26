@@ -9,6 +9,8 @@ function showScreen(name) {
   view = name;
   if (name !== 'custom') stopTryOn();
   stage.classList.toggle('playing', name === null);
+  stage.dataset.view = name || 'play';
+  placeBtns();
   // The start menu, customise and the leaderboard share one box: only its contents change
   const panes = { menu: 'home', custom: 'custom', board: 'board' };
   $('menu').classList.toggle('hidden', !(name in panes));
@@ -19,7 +21,9 @@ function showScreen(name) {
 
 
 // Messages on the customise screen, under the record buttons
-function say(msg) { statusEl.textContent = msg; }
+function say(msg) { statusEl.textContent = msg; showHint(statusEl); }
+// Phone menus scroll, so make sure a new message is in view
+function showHint(el) { if (phone && el.textContent) el.scrollIntoView({ block: 'nearest' }); }
 
 // ---------- Customise ----------
 const nameIn = $('nameIn');
@@ -35,7 +39,7 @@ function openCustom(tab = custTab, focusName = false) {
 function setTab(tab) {
   custTab = tab;
   if (buying) { stopTryOn(); refreshCustom(); }
-  document.querySelectorAll('#custom .tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  document.querySelectorAll('#custom .tabs button').forEach(b => setOn(b, b.dataset.tab === tab));
   for (const k of ['me', 'body', 'style', 'extras']) $('tab-' + k).classList.toggle('hidden', k !== tab);
 }
 
@@ -51,20 +55,28 @@ function stopTryOn() {
 }
 // What choosing an item changes. A new face accessory starts in its usual spot.
 const wearing = (key, k) => key === 'face' && FACES[k].x != null ? { face: k, faceX: FACES[k].x, faceY: FACES[k].y } : { [key]: k };
-const shopSay = msg => { $('dragHint').textContent = msg; };
+// Messages about an item go right under its row
+function shopSay(key, msg) {
+  const el = $('shopHint');
+  document.querySelector('.choices[data-opt="' + key + '"]').parentNode.after(el);
+  el.textContent = msg;
+  showHint(el);
+}
 // What to call an item in a message: 'crown', 'eye patch', 'gold cape', 'rainbow trail'
 const itemName = (key, o) => (o.name || o.label).toLowerCase() + (key === 'cape' || key === 'trail' ? ' ' + key : '');
 
 // Builds the choice buttons for one option, marking the chosen one and any still locked
 function renderChoices(key) {
   const box = document.querySelector('.choices[data-opt="' + key + '"]');
+  const slid = box.scrollLeft;   // rows can slide sideways on phones: keep the place
   box.textContent = '';
   if (key === 'wingCol') {
     for (const col of WING_COLS) {
       const b = document.createElement('button');
       b.style.background = col;
-      b.title = col;
-      if (look.wingCol === col) b.classList.add('on');
+      b.title = WING_COL_NAMES[WING_COLS.indexOf(col)];
+      b.setAttribute('aria-label', b.title);
+      setOn(b, look.wingCol === col);
       b.addEventListener('click', () => { b.blur(); setLook({ wingCol: col }); });
       box.appendChild(b);
     }
@@ -76,7 +88,7 @@ function renderChoices(key) {
     b.textContent = !forSale ? o.label : trying && afford ? 'Buy now? \u{1FA99}' + o.cost : o.label + ' \u{1FA99}' + o.cost;
     b.title = forSale ? o.label + ': ' + o.cost + ' coins' : o.label;
     if (forSale) b.classList.add(!afford ? 'locked' : trying ? 'buy' : 'forSale');
-    if (look[key] === k) b.classList.add('on');
+    setOn(b, look[key] === k);
     b.addEventListener('click', () => {
       b.blur();
       if (forSale && !(trying && afford)) {
@@ -86,7 +98,7 @@ function renderChoices(key) {
           Object.assign(look, wearing(key, k));
           refreshCustom();
         }
-        shopSay('Trying on the ' + itemName(key, o) + '. ' + (afford ? 'Tap again to buy it for ' + o.cost + ' coins.'
+        shopSay(key, 'Trying on the ' + itemName(key, o) + '. ' + (afford ? 'Tap again to buy it for ' + o.cost + ' coins.'
           : 'It costs ' + o.cost + ' coins, so you need ' + (o.cost - coinsHave()) + ' more!'));
         return;
       }
@@ -96,7 +108,7 @@ function renderChoices(key) {
         profile.owned.push(id);
         buying = null;
         setLook({});
-        shopSay('You bought the ' + itemName(key, o) + '! ' + coinsHave() + ' coins left.');
+        shopSay(key, 'You bought the ' + itemName(key, o) + '! ' + coinsHave() + ' coins left.');
         return;
       }
       stopTryOn();
@@ -104,6 +116,10 @@ function renderChoices(key) {
     });
     box.appendChild(b);
   }
+  box.scrollLeft = slid;
+  // "Buy now?" is wider than the price, so make sure all of it shows
+  const buy = box.querySelector('.buy');
+  if (buy) box.scrollLeft = Math.max(box.scrollLeft, buy.offsetLeft - box.offsetLeft + buy.offsetWidth + 6 - box.clientWidth);
 }
 
 // ---------- Extras: hearts and shields for the next game ----------
@@ -174,6 +190,7 @@ function refreshCustom() {
   $('desc-size').textContent = lookSize().desc;
   $('desc-wings').textContent = lookWings().desc;
   $('coinsLine').textContent = '\u{1FA99} ' + coinsHave() + ' coins to spend';
+  $('shopHint').textContent = '';
   $('dragHint').textContent = look.face !== 'none' ? 'Drag the ' + FACES[look.face].label.toLowerCase() + ' on your character to move it.' : '';
 }
 
@@ -225,7 +242,7 @@ function openBoard() {
   renderBoardTab();
 }
 function renderBoardTab() {
-  document.querySelectorAll('[data-bdiff]').forEach(b => b.classList.toggle('on', b.dataset.bdiff === boardLevel));
+  document.querySelectorAll('[data-bdiff]').forEach(b => setOn(b, b.dataset.bdiff === boardLevel));
   renderBoard($('boardList'), boardLevel, myBestId(boardLevel));
 }
 

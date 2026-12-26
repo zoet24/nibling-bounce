@@ -54,13 +54,18 @@ function randomPower() {
 //   gearUp: how much faster the game gets at each coin cloud (0.08 is 8% faster each time)
 //   moveAfter: seconds of play before new columns start sliding up and down (0 is never)
 //   moveMax: how far they end up sliding each way, once fully built up
+//   calm: shortest and longest wait between storms, in seconds   gust: how fast storms blow you up or down, in game pixels a second
+//   sway: how far they blow you left or right, in game pixels
 const DIFFS = {
   easy:   { name: 'Easy',   hearts: 4, mult: 1, gravity: 850,  flap: -275, maxFall: 340, speed0: 100, gearUp: 0.06,
-            gap0: 138, gapMin: 112, rampDist: 14000, space: 165, twoGap: 0.35, moveAfter: 0, moveMax: 0 },
+            gap0: 138, gapMin: 112, rampDist: 14000, space: 165, twoGap: 0.35, moveAfter: 0, moveMax: 0,
+            calm: [45, 70], gust: 45, sway: 24 },
   medium: { name: 'Medium', hearts: 3, mult: 2, gravity: 1000, flap: -290, maxFall: 400, speed0: 108, gearUp: 0.08,
-            gap0: 120, gapMin: 94,  rampDist: 11000, space: 140, twoGap: 0.3, moveAfter: 120, moveMax: 26 },
+            gap0: 120, gapMin: 94,  rampDist: 11000, space: 140, twoGap: 0.3, moveAfter: 120, moveMax: 26,
+            calm: [35, 55], gust: 60, sway: 32 },
   hard:   { name: 'Hard',   hearts: 2, mult: 3, gravity: 1100, flap: -300, maxFall: 430, speed0: 115, gearUp: 0.1,
-            gap0: 108, gapMin: 80,  rampDist: 8000,  space: 125, twoGap: 0.2, moveAfter: 60, moveMax: 34 },
+            gap0: 108, gapMin: 80,  rampDist: 8000,  space: 125, twoGap: 0.2, moveAfter: 60, moveMax: 34,
+            calm: [25, 40], gust: 66, sway: 36 },
 };
 // gear counts the coin clouds passed. Each one makes the game, the scenery and the music faster,
 // up to 1.9 times the starting speed.
@@ -145,11 +150,13 @@ const startSpeed = () => D.speed0 * lookSpeed();
 let dialSpeed = 0;
 let heartLimit = MAX_HEARTS;   // the most hearts you can have this game: any bought for it raise the limit
 
+const HERO_X = 110;   // where you fly, apart from when a storm blows you about
 function reset() {
   speed = baseSpeed = startSpeed(); gear = 0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0;
   hearts = startHearts(); heartLimit = MAX_HEARTS + extraCount('hearts');
   spawnIn = 200; columns = []; coins = []; items = []; particles = []; popups = [];
-  storm = 0; stormNext = STORM_EVERY; flash = 0;
+  storm = 0; stormIn = STORM_TEST || between(STORM_FIRST); stormWarned = false; flash = 0;
+  gust = null; gustIn = 0; windX = windY = sway = 0;
   lastMilestone = 0; newBest = false; shake = 0; lastGapY = 120; colCount = 0; invuln = 0;
   smoke = [];
   coinRun = 0; lastCoinDist = -COIN_BREAK * 2;
@@ -157,7 +164,7 @@ function reset() {
   stacks.shield = startShields(); fx.shield = stacks.shield > 0;
   playT = CLOCK_START; movingYet = false;
   flapCount = 0;
-  Object.assign(hero, { x: 110, y: 120, vy: 0, size: lookSize().scale, dead: false, rot: 0, squish: 0, squishV: 0, mouth: 0, flapT: 0 });
+  Object.assign(hero, { x: HERO_X, y: 120, vy: 0, size: lookSize().scale, dead: false, rot: 0, squish: 0, squishV: 0, mouth: 0, flapT: 0 });
 }
 
 // Medium counts every point twice and Hard three times, coins included.
@@ -167,7 +174,7 @@ function setDiff(k) {
   diff = k; D = DIFFS[k];
   store.set('nibling-bounce-diff', k);
   best = playerBest();
-  document.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('on', b.dataset.diff === k));
+  document.querySelectorAll('[data-diff]').forEach(b => setOn(b, b.dataset.diff === k));
   reset();
 }
 
@@ -190,21 +197,72 @@ function toMenu() {
   state = 'menu'; menuT = 0;
 }
 // On the start screen the character hovers in the space left of the centred menu
-const menuHeroX = () => Math.max(50, (menuCentre() - MENU_HALF) / 2);
+const menuHeroX = () => Math.max(50, (menuCentre() - menuHalf) / 2);
 
 const flipped = () => fx.icecream > 0;
 
 // ---------- Storm ----------
-// Every 2000 points a storm blows in for 10 seconds: dark sky, rain, lightning,
-// wilder music, and lots more snacks and coins. Then the sun comes back out.
-const STORM_EVERY = 2000, STORM_TIME = 10;
-let storm = 0, stormV = 0, stormNext = STORM_EVERY, flash = 0, boltX = 0, nextBolt = 0;
+// The first storm comes 30 to 45 seconds into a game, and the rest after a random calm spell (shorter on harder levels).
+// Each lasts 10 to 20 seconds: dark sky, rain, lightning, wild music, a snack in every gap, and gusts that push you about.
+// The sky darkens a few seconds before, and flying through to the end earns bonus coins.
+const STORM_FIRST = [30, 45], STORM_TIME = [10, 20], STORM_WARN = 3, STORM_COINS = 5;
+const between = ([a, b]) => a + Math.random() * (b - a);
+// For testing: http://localhost:8765/?storm=5 brings the first storm after 5 seconds. Only works on localhost.
+const STORM_TEST = location.hostname === 'localhost' ? +new URLSearchParams(location.search).get('storm') || 0 : 0;
+let storm = 0, stormIn = 30, stormWarned = false, stormV = 0, flash = 0, boltX = 0, nextBolt = 0;
+
+// Gusts blow in any direction, building and fading over about a second, with a short lull between them.
+let gust = null, gustIn = 0;
+let windX = 0, windY = 0;   // the wind now, from -1 to 1 each way: right and down are positive
+let sway = 0;               // how far it has blown you left or right
+function updateGusts(dt) {
+  if (storm <= 0) gust = null;
+  else if (gust) { gust.t += dt; if (gust.t >= gust.time) { gust = null; gustIn = between([0.2, 0.6]); } }
+  else if ((gustIn -= dt) <= 0) {
+    const a = Math.random() * Math.PI * 2, push = between([0.75, 1]);
+    gust = { t: 0, time: between([0.8, 1.4]), x: Math.cos(a) * push, y: Math.sin(a) * push };
+    whoosh(gust.time);
+  }
+  const blow = gust ? Math.sin(Math.PI * gust.t / gust.time) : 0;
+  windX = gust ? gust.x * blow : 0; windY = gust ? gust.y * blow : 0;
+}
+// How much the wind moves you. Wings change it, and an anvil blocks it.
+const windHold = () => fx.anvil > 0 ? 0 : lookWings().gusts;
+// The wind moves you directly, not through your falling speed, because every flap resets that and would cancel it
+function blowHero(dt) {
+  hero.y += windY * D.gust * windHold() * dt;
+  sway += (windX * D.sway * windHold() - sway) * Math.min(1, dt * 6);
+  hero.x = HERO_X + sway;
+}
+
 const raindrops = Array.from({ length: 90 }, () => ({ x: Math.random() * MAX_W, y: Math.random() * 270, v: 260 + Math.random() * 120 }));
 
 function startStorm() {
-  storm = STORM_TIME; nextBolt = 0.6;
+  storm = between(STORM_TIME); nextBolt = 0.6; gust = null; gustIn = 0.8;
   popups.push({ text: 'STORM!', x: W / 2, y: 70, life: 1.6, color: '#c9d6ff', size: 26 });
   thunder(0.5);
+}
+
+function endStorm() {
+  storm = 0; stormIn = between(D.calm); stormWarned = false;
+  const won = STORM_COINS * D.mult;
+  coinCount += won;
+  popups.push({ text: 'STORM SURVIVED!', x: W / 2, y: 80, life: 1.8, color: '#ffcc33', size: 18 });
+  popups.push({ text: '+' + won + ' COINS TO SPEND', x: W / 2, y: 100, life: 1.8, color: '#ffffff', size: 12 });
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.12, 'square', 0.08, null, i * 0.09));
+}
+
+// The sound of a gust
+function whoosh(time) {
+  if (!actx) return;
+  const now = actx.currentTime;
+  const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain();
+  s.buffer = noiseBuf; s.loop = true;
+  f.type = 'bandpass'; f.Q.value = 1.5;
+  f.frequency.setValueAtTime(300, now); f.frequency.linearRampToValueAtTime(900, now + time / 2); f.frequency.linearRampToValueAtTime(300, now + time);
+  g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.12, now + time / 2); g.gain.linearRampToValueAtTime(0.0001, now + time);
+  s.connect(f); f.connect(g); g.connect(sfxGain);
+  s.start(now); s.stop(now + time + 0.05);
 }
 
 function thunder(vol) {
@@ -220,10 +278,22 @@ function thunder(vol) {
 }
 
 function updateStorm(dt) {
-  if (state === 'play' && score() >= stormNext) { stormNext += STORM_EVERY; startStorm(); }
-  if (state !== 'play' && state !== 'dead') storm = 0;
-  if (state === 'play') storm = Math.max(0, storm - dt);
-  stormV += ((storm > 0 ? 1 : 0) - stormV) * Math.min(1, dt * 2);   // fade the darkness in and out
+  if (state === 'play') {
+    if (storm > 0) { storm -= dt; if (storm <= 0) endStorm(); }
+    else {
+      stormIn -= dt;
+      if (stormIn <= STORM_WARN && !stormWarned) {
+        stormWarned = true;
+        popups.push({ text: 'STORM COMING!', x: W / 2, y: 70, life: 1.8, color: '#c9d6ff', size: 18 });
+        thunder(0.25);
+      }
+      if (stormIn <= 0) startStorm();
+    }
+    updateGusts(dt);
+  } else if (state !== 'dead') storm = 0;
+  // Fade the darkness in and out, starting with a half-dark sky as a warning
+  const dark = storm > 0 ? 1 : state === 'play' && stormWarned ? 0.5 : 0;
+  stormV += (dark - stormV) * Math.min(1, dt * 2);
   flash = Math.max(0, flash - dt * 3);
   if (storm > 0.5 && state === 'play') {
     nextBolt -= dt;
@@ -246,7 +316,7 @@ function drawStorm() {
   ctx.globalAlpha = 0.62 * stormV; ctx.fillStyle = '#161a36'; ctx.fillRect(0, 0, W, H);
   ctx.globalAlpha = 1;
   if (flash > 0) {
-    ctx.globalAlpha = flash * 0.55; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+    if (!calm()) { ctx.globalAlpha = flash * 0.55; ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); }
     ctx.globalAlpha = Math.min(1, flash * 1.5);
     ctx.strokeStyle = '#fff7b0'; ctx.lineWidth = 2.5; ctx.beginPath();
     let x = boltX, y = 0; ctx.moveTo(x, y);
@@ -256,6 +326,22 @@ function drawStorm() {
   }
   ctx.globalAlpha = 0.55 * stormV; ctx.strokeStyle = '#b8c8ff'; ctx.lineWidth = 1; ctx.beginPath();
   for (const d of raindrops) { if (d.x > W + 10) continue; ctx.moveTo(d.x, d.y); ctx.lineTo(d.x - 3, d.y + 9); }
+  ctx.stroke(); ctx.globalAlpha = 1;
+  drawWind();
+}
+
+// Arrows rush along with each gust, so you can see which way it's pushing
+function drawWind() {
+  const power = Math.hypot(windX, windY);
+  if (power < 0.05) return;
+  const dx = windX / power, dy = windY / power, len = 16 + 22 * power, go = gust.t * 330;
+  const w = W + 80, h = GROUND + 80, wrap = (v, m) => ((v % m) + m) % m - 40;
+  ctx.globalAlpha = Math.min(0.85, power * 1.1); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath();
+  for (let bx = 20, i = 0; bx < w; bx += 46, i++) {
+    const x = wrap(bx + dx * go, w), y = wrap(i * 97 + dy * go, h);
+    ctx.moveTo(x - dx * len, y - dy * len); ctx.lineTo(x, y);
+    ctx.moveTo(x - dx * 5 - dy * 4, y - dy * 5 + dx * 4); ctx.lineTo(x, y); ctx.lineTo(x - dx * 5 + dy * 4, y - dy * 5 - dx * 4);
+  }
   ctx.stroke(); ctx.globalAlpha = 1;
 }
 let flapCount = 0;
@@ -344,6 +430,7 @@ function eat(kind) {
     if (kind === 'shield') fx.shield = true;
     else fx[kind] = EXTENDS[kind] && was ? Math.min(p.time * MAX_STACK, fx[kind] + p.time) : p.time;
     say = STACK_SAY[kind][stacks[kind] - 1];
+    if (kind === 'anvil' && storm > 0) say += ' NO WIND!';
   }
   popup(say, p.col, 14);
   burst(hero.x, hero.y, [p.col, '#ffffff'], 10, 180);
@@ -444,16 +531,12 @@ function spawn() {
       coins.push({ x: x1 + (x2 - x1) * f, y: lastGapY + (y - lastGapY) * f - Math.sin(f * Math.PI) * 14 });
     }
   }
+  // In a storm there's a snack in every gap
   if (colCount > 2 && (storm > 0 || Math.random() < 0.32)) {
     const it = { x: col.x + COL_W / 2, base: y, kind: randomPower(), ph: Math.random() * 6 };
     items.push(it);
     if (col.riders) col.riders.push(it);
   }
-  // In a storm there's a snack in every gap and another one between the columns
-  if (storm > 0 && prev) {
-    items.push({ x: (prev.x + COL_W + col.x) / 2, base: (lastGapY + y) / 2 - 20, kind: randomPower(), ph: Math.random() * 6 });
-  }
-
   lastGapY = y;
   spawnIn = COL_W + D.space - level * 25 + Math.random() * 40;
 }
@@ -520,6 +603,7 @@ function update(dt) {
     hero.vy = Math.max(-maxFall, Math.min(maxFall, hero.vy));
     if (!flipped()) hero.vy = Math.max(hero.vy, -420);
     hero.y += hero.vy * dt;
+    blowHero(dt);
     if (hero.y < r) { hero.y = r; if (hero.vy < 0) hero.vy = 0; }
 
     if (hero.y + r - 3 >= GROUND) {
@@ -586,6 +670,8 @@ function update(dt) {
 
   hero.flapT -= dt;
   if (!hero.dead) hero.rot = Math.max(-0.35, Math.min(0.5, hero.vy / 800));
+  // The wind tips you over and shakes you
+  if (state === 'play') hero.rot += (windX * 0.45 + (calm() ? 0 : Math.sin(t * 38) * 0.12 * Math.hypot(windX, windY))) * windHold();
 
   // Wobbly spring: stretches on a flap, squashes on a crash, then jiggles back.
   hero.squishV += ((0 - hero.squish) * 280 - hero.squishV * 6.5) * dt;
