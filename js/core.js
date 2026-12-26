@@ -38,9 +38,8 @@ addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 200));
 fit();
 
-// The last part of the how-to line on the start screen
-const TIP = 'Fly through the gaps and grab coins to spend on hats and capes!';
-$('howTo').textContent = (isTouch ? 'Tap anywhere to flap. ' : 'Flap with Space or the Up arrow. ') + TIP;
+// Touch screens don't need the keyboard tip
+$('howTo').classList.toggle('hidden', isTouch);
 
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },

@@ -8,7 +8,7 @@ const POWERS = {
   broccoli: { weight: 14, time: 7, say: 'TINY & FAST!',  col: '#5fe07a' },
   shield:   { weight: 10, time: 0, say: 'SHIELD!',       col: '#7fd3ff' },
   magnet:   { weight: 10, time: 8, say: 'COIN MAGNET!',  col: '#ff6b6b' },
-  chilli:   { weight: 9,  time: 4, say: 'HOT HOT HOT! x2 COINS', col: '#ff7a1a' },
+  chilli:   { weight: 9,  time: 4, say: 'HOT HOT HOT! x2 POINTS', col: '#ff7a1a' },
   icecream: { weight: 9,  time: 5, say: 'BRAIN FREEZE! FLIPPED!', col: '#9fe4ff' },
   feather:  { weight: 9,  time: 6, say: 'FLOATY!',       col: '#ffffff' },
   anvil:    { weight: 8,  time: 5, say: 'HEAVY!',        col: '#b0b0c0' },
@@ -21,7 +21,7 @@ const MAX_STACK = 3;
 const STACK_SAY = {
   burger:   ['BIG & SLOW!', 'BIGGER & SLOWER!', 'MEGA HUGE!'],
   broccoli: ['TINY & FAST!', 'TINIER & FASTER!', 'TEENY WEENY!'],
-  chilli:   ['HOT HOT HOT! x2 COINS', 'HOTTER! x3 COINS', 'VOLCANO! x4 COINS'],
+  chilli:   ['HOT HOT HOT! x2 POINTS', 'HOTTER! x3 POINTS', 'VOLCANO! x4 POINTS'],
   feather:  ['FLOATY!', 'FLOATIER!', 'SUPER FLOATY!'],
   anvil:    ['HEAVY!', 'HEAVIER!', 'MEGA HEAVY!'],
   magnet:   ['COIN MAGNET!', 'SUPER MAGNET!', 'MEGA MAGNET!'],
@@ -534,8 +534,9 @@ function update(dt) {
       if (d < reach) { c.x += dx / d * pull * dt; c.y += dy / d * pull * dt; }
       if (d < r + 7) {
         c.taken = true;
-        const worth = 10 * D.mult * (1 + n('chilli'));   // chilli: x2, x3, x4
-        bonus += worth; coinCount++;
+        const worth = 10 * D.mult * (1 + n('chilli'));   // points: a chilli makes it x2, x3 or x4
+        bonus += worth;
+        coinCount += D.mult;   // coins to spend: 1 each on Easy, 2 on Medium, 3 on Hard
         coinSound();
         popups.push({ text: '+' + worth, x: c.x, y: c.y - 6, life: 0.6, color: '#ffcc33', size: 10 });
       }

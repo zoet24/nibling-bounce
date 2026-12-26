@@ -53,6 +53,7 @@ The Leaderboard button shows the top 10 scores for each level, with the player's
 |---|---|---|---|
 | Hearts | 4 | 3 | 2 |
 | Points | x1 | x2 | x3 |
+| Coins to spend, for each coin you grab | 1 | 2 | 3 |
 | Gaps | Widest | Middle | Tightest |
 | Speed-up per coin cloud | 6% | 8% | 10% |
 
@@ -72,7 +73,7 @@ Your shout plays on the first flap and every fifth flap after that. Some power-u
 | Broccoli | Tiny and fast | Tiny and high |
 | Shield bubble | Survives one crash | Normal |
 | Magnet | Pulls coins towards you | Normal |
-| Chilli | Speed burst and double coins | High and fast, nonstop until the chilli wears off |
+| Chilli | Speed burst and double points from coins | High and fast, nonstop until the chilli wears off |
 | Ice cream | Brain freeze: gravity flips upside down | Shivery and wobbly |
 | Feather | Floaty gravity | High and floaty |
 | Anvil | Drops like a stone | Very deep and very slow |

@@ -49,7 +49,6 @@ function setCtrl(mode) {
   ctrl = mode;
   store.set('nibling-bounce-ctrl', mode);
   ctrlBtn.textContent = mode === 'flick' ? 'Controls: Flick' : 'Controls: Tap';
-  $('howTo').textContent = (mode === 'flick' ? 'Flick the phone up to flap, or tap. ' : 'Tap anywhere to flap. ') + TIP;
 }
 
 // iPhones only send motion after this is asked during a tap, so it is asked on taps while in flick mode.

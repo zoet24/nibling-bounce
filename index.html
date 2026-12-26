@@ -9,7 +9,7 @@
 
 <!-- Bump ?v= on every file after a change, so browsers fetch the new files together
      instead of mixing cached old scripts with the new page. -->
-<link rel="stylesheet" href="css/style.css?v=23">
+<link rel="stylesheet" href="css/style.css?v=26">
 </head>
 <body>
 <div id="wrap">
@@ -30,9 +30,9 @@
         <p>Who's playing?</p>
         <div id="players" class="players"></div>
         <div class="row diffs">
-          <button data-diff="easy">Easy</button>
-          <button data-diff="medium">Medium x2</button>
-          <button data-diff="hard">Hard x3</button>
+          <button data-diff="easy"><span>Easy</span><span class="coin"></span><span>x1</span></button>
+          <button data-diff="medium"><span>Medium</span><span class="coin"></span><span>x2</span></button>
+          <button data-diff="hard"><span>Hard</span><span class="coin"></span><span>x3</span></button>
         </div>
         <button id="playBtn" class="big">Play!</button>
         <div class="row">
@@ -40,7 +40,7 @@
           <button id="boardBtn" class="blue">Leaderboard</button>
           <button id="ctrlBtn" class="hidden">Controls: Tap</button>
         </div>
-        <p class="small" id="howTo"></p>
+        <p class="small" id="howTo">Fly with Space or the Up arrow.</p>
       </div>
 
       <!-- Customise the current player: changes show on the character flying beside the menu -->
@@ -53,8 +53,8 @@
         <div id="tab-me" class="tab">
           <div class="opt"><span>Name</span><input id="nameIn" maxlength="12" autocomplete="off" spellcheck="false"></div>
           <div class="opt"><span>Photo</span><button id="takeBtn">&#128247; Take</button><button id="chooseBtn">Choose</button></div>
-          <div class="opt"><span>Flap shout</span><button id="recBtn" class="rec">&#9679; Record</button><button id="hearBtn" disabled>&#9654; Hear</button></div>
-          <p id="status">Record a word to shout when you flap.</p>
+          <div class="opt"><span>Shout</span><button id="recBtn" class="rec">&#9679; Record</button><button id="hearBtn" disabled>&#9654; Hear</button></div>
+          <p id="status"></p>
         </div>
         <div id="tab-body" class="tab hidden">
           <div class="opt"><span>Size</span><div class="choices" data-opt="size"></div></div>
@@ -126,16 +126,16 @@
   <div id="rotate">Turn your phone sideways for a bigger game!</div>
 </div>
 
-<script src="js/core.js?v=23"></script>
-<script src="js/look.js?v=23"></script>
-<script src="js/face.js?v=23"></script>
-<script src="js/audio.js?v=23"></script>
-<script src="js/music.js?v=23"></script>
-<script src="js/game.js?v=23"></script>
-<script src="js/draw.js?v=23"></script>
-<script src="js/board.js?v=23"></script>
-<script src="js/profiles.js?v=23"></script>
-<script src="js/screens.js?v=23"></script>
-<script src="js/input.js?v=23"></script>
+<script src="js/core.js?v=26"></script>
+<script src="js/look.js?v=26"></script>
+<script src="js/face.js?v=26"></script>
+<script src="js/audio.js?v=26"></script>
+<script src="js/music.js?v=26"></script>
+<script src="js/game.js?v=26"></script>
+<script src="js/draw.js?v=26"></script>
+<script src="js/board.js?v=26"></script>
+<script src="js/profiles.js?v=26"></script>
+<script src="js/screens.js?v=26"></script>
+<script src="js/input.js?v=26"></script>
 </body>
 </html>
