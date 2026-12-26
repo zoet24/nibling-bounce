@@ -10,7 +10,7 @@
 
 const ORIGINS = ['https://zoet24.github.io', 'http://localhost:8765'];
 const LEVELS = ['easy', 'medium', 'hard'];
-const TOP = 10, MAX_BODY = 40000, MAX_THUMB = 8000, MAX_SCORES = 50;
+const TOP = 10, MAX_BODY = 40000, MAX_THUMB = 8000, MAX_SCORES = 20;
 // The most points a game could really earn. The best test bot managed about 550 a second.
 const MAX_PER_SEC = 1200, MAX_SCORE = 1000000;
 
@@ -101,12 +101,16 @@ export default {
     if (ORIGINS.includes(origin)) headers['Access-Control-Allow-Origin'] = origin;
     const reply = (status, body) => new Response(JSON.stringify(body), { status, headers });
 
-    const act = Object.hasOwn(actions, new URL(req.url).pathname) && actions[new URL(req.url).pathname];
+    const { protocol, hostname, pathname } = new URL(req.url);
+    if (protocol === 'http:' && hostname.endsWith('.workers.dev')) return reply(403, { error: 'https only' });
+    const act = Object.hasOwn(actions, pathname) && actions[pathname];
     if (!act) return reply(404, { error: 'not found' });
     if (req.method !== 'POST') return reply(405, { error: 'POST only' });
     if (!ORIGINS.includes(origin)) return reply(403, { error: 'origin' });
-    const { success } = await env.LIMIT.limit({ key: req.headers.get('CF-Connecting-IP') || 'local' });
-    if (!success) return reply(429, { error: 'slow down' });
+    // Counts requests by address to stop floods. The address isn't saved.
+    const who = { key: req.headers.get('CF-Connecting-IP') || 'local' };
+    if (!(await env.LIMIT.limit(who)).success) return reply(429, { error: 'slow down' });
+    if (pathname !== '/board' && !(await env.WRITES.limit(who)).success) return reply(429, { error: 'slow down' });
     if (+req.headers.get('Content-Length') > MAX_BODY) return reply(413, { error: 'too big' });
     try {
       const text = await req.text();

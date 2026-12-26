@@ -7,8 +7,13 @@ binding = "DB"
 database_name = "nibling-bounce"
 database_id = "a55cbca9-c934-48f0-a436-11a7f58f6f95"
 
-# Each visitor can make 60 requests a minute
+# Each visitor can make 60 requests a minute, of which 20 can save or delete something
 [[ratelimits]]
 name = "LIMIT"
 namespace_id = "1001"
 simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "WRITES"
+namespace_id = "1002"
+simple = { limit = 20, period = 60 }

@@ -50,7 +50,7 @@ function syncOnline() {
 async function sendWaiting() {
   for (const p of [...profiles]) {
     while (p.unsent && p.unsent.length && profiles.includes(p)) {
-      const some = p.unsent.slice(0, 50), name = p.name, thumb = p.thumb;
+      const some = p.unsent.slice(0, 20), name = p.name, thumb = p.thumb;
       await postOnline('/scores', { key: p.onlineKey, name, thumb, scores: some });
       p.unsent = p.unsent.filter(s => !some.includes(s));
       p.sentAs = { name, thumb };
