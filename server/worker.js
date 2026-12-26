@@ -1,0 +1,124 @@
+// The online leaderboard for Nibling Bounce: a Cloudflare Worker with a D1 database.
+// It keeps each player's name, small photo and scores (with the level and date), and nothing else.
+//
+// Every request is a POST with JSON in the body:
+//   /scores  { key, name, thumb, scores: [{ id, level, score, secs, date }] }   adds scores
+//   /player  { key, name, thumb }   updates a player's name and photo
+//   /delete  { key }                removes a player and all their scores
+//   /board   { key, level, id }     the top 10, plus where you rank (or where the score with that id does)
+// key is a secret made on the player's device. Whoever has it can change that player, so it's never sent back.
+
+const ORIGINS = ['https://zoet24.github.io', 'http://localhost:8765'];
+const LEVELS = ['easy', 'medium', 'hard'];
+const TOP = 10, MAX_BODY = 40000, MAX_THUMB = 8000, MAX_SCORES = 50;
+// The most points a game could really earn. The best test bot managed about 550 a second.
+const MAX_PER_SEC = 1200, MAX_SCORE = 1000000;
+
+class Bad extends Error {}
+const check = (ok, why) => { if (!ok) throw new Bad(why); };
+
+async function pidOf(key) {
+  check(typeof key === 'string' && /^[0-9a-f]{32}$/.test(key), 'key');
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function cleanName(name) {
+  const s = typeof name === 'string' ? name.replace(/[\p{C}\p{Zl}\p{Zp}]/gu, '').trim() : '';
+  return [...s].slice(0, 12).join('').trim() || 'Player';
+}
+
+// Only small JPEGs, which is what the game makes
+const cleanThumb = t => typeof t === 'string' && t.length <= MAX_THUMB && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(t) ? t : null;
+
+const savePlayer = (db, pid, b) => db.prepare(
+  'INSERT INTO players (pid, name, thumb) VALUES (?1, ?2, ?3) ON CONFLICT (pid) DO UPDATE SET name = ?2, thumb = ?3')
+  .bind(pid, cleanName(b.name), cleanThumb(b.thumb));
+
+const goodScore = s => s && typeof s.id === 'string' && /^[a-z0-9]{6,24}$/.test(s.id) && LEVELS.includes(s.level)
+  && Number.isInteger(s.score) && s.score > 0 && s.score <= MAX_SCORE && s.secs > 0 && s.score <= s.secs * MAX_PER_SEC + 100;
+
+const actions = {
+  async '/scores'(db, b) {
+    const pid = await pidOf(b.key);
+    check(Array.isArray(b.scores) && b.scores.length <= MAX_SCORES, 'scores');
+    const good = b.scores.filter(goodScore), now = Date.now();
+    if (!good.length) return { added: 0 };
+    await db.batch([savePlayer(db, pid, b), ...good.map(s => db.prepare(
+      'INSERT INTO scores (id, pid, level, score, date) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING')
+      .bind(s.id, pid, s.level, s.score, Number.isInteger(s.date) && s.date > 0 ? Math.min(s.date, now) : now))]);
+    return { added: good.length };
+  },
+
+  async '/player'(db, b) {
+    const pid = await pidOf(b.key);
+    await db.prepare('UPDATE players SET name = ?2, thumb = ?3 WHERE pid = ?1').bind(pid, cleanName(b.name), cleanThumb(b.thumb)).run();
+    return {};
+  },
+
+  async '/delete'(db, b) {
+    const pid = await pidOf(b.key);
+    await db.batch([
+      db.prepare('DELETE FROM scores WHERE pid = ?').bind(pid),
+      db.prepare('DELETE FROM players WHERE pid = ?').bind(pid),
+    ]);
+    return {};
+  },
+
+  async '/board'(db, b) {
+    check(b.level === 'all' || LEVELS.includes(b.level), 'level');
+    const pid = b.key ? await pidOf(b.key) : '';
+    const one = b.level !== 'all';   // one level, or all three together
+    const cols = 'SELECT s.id, s.score, s.level, s.date, p.name, p.thumb FROM scores s JOIN players p ON p.pid = s.pid WHERE ';
+    const order = ' ORDER BY s.score DESC, s.date LIMIT ';
+    const lv = one ? 's.level = ?1' : '?1 = ?1';
+    const [top, mine] = await db.batch([
+      db.prepare(cols + lv + order + TOP).bind(b.level),
+      typeof b.id === 'string'
+        ? db.prepare(cols + lv + ' AND s.pid = ?2 AND s.id = ?3' + order + 1).bind(b.level, pid, b.id)
+        : db.prepare(cols + lv + ' AND s.pid = ?2' + order + 1).bind(b.level, pid),
+    ]);
+    const row = (r, rank) => ({ id: r.id, name: r.name, thumb: r.thumb, score: r.score, level: r.level, rank });
+    const rows = top.results.map((r, i) => row(r, i + 1));
+    let me = null;
+    const m = mine.results[0];
+    if (m) {
+      me = rows.find(r => r.id === m.id);
+      if (!me) {
+        const above = await db.prepare('SELECT COUNT(*) AS n FROM scores s WHERE ' + lv + ' AND (s.score > ?2 OR (s.score = ?2 AND s.date < ?3))')
+          .bind(b.level, m.score, m.date).first('n');
+        me = row(m, Math.max(above, rows.length) + 1);
+      }
+    }
+    return { rows, me };
+  },
+};
+
+export default {
+  async fetch(req, env) {
+    const origin = req.headers.get('Origin');
+    const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Origin' };
+    if (ORIGINS.includes(origin)) headers['Access-Control-Allow-Origin'] = origin;
+    const reply = (status, body) => new Response(JSON.stringify(body), { status, headers });
+
+    const act = Object.hasOwn(actions, new URL(req.url).pathname) && actions[new URL(req.url).pathname];
+    if (!act) return reply(404, { error: 'not found' });
+    if (req.method !== 'POST') return reply(405, { error: 'POST only' });
+    if (!ORIGINS.includes(origin)) return reply(403, { error: 'origin' });
+    const { success } = await env.LIMIT.limit({ key: req.headers.get('CF-Connecting-IP') || 'local' });
+    if (!success) return reply(429, { error: 'slow down' });
+    if (+req.headers.get('Content-Length') > MAX_BODY) return reply(413, { error: 'too big' });
+    try {
+      const text = await req.text();
+      check(text.length <= MAX_BODY, 'too big');
+      let b;
+      try { b = JSON.parse(text); } catch (e) { throw new Bad('json'); }
+      check(b && typeof b === 'object', 'json');
+      return reply(200, await act(env.DB, b));
+    } catch (e) {
+      if (e instanceof Bad) return reply(400, { error: e.message });
+      console.error(e);
+      return reply(500, { error: 'server' });
+    }
+  },
+};

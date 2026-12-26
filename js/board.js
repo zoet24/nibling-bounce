@@ -1,6 +1,7 @@
 'use strict';
 // Nibling Bounce. The files load in order and share one set of names. This one has the leaderboard:
-// the scores for each level, and all three together. It shows the top 10, plus where you rank. Kept on this device only.
+// the scores for each level, and all three together. It shows the top 10, plus where you rank. Kept on this device,
+// and shown when the online leaderboard can't be reached.
 
 const BOARD_KEY = 'nibling-bounce-board', BOARD_SIZE = 10, BOARD_KEEP = 500;   // rows shown, and scores remembered for each level
 
@@ -68,18 +69,30 @@ const kitText = e => (e.size ? 'Size ' + e.size[0].toUpperCase() : '') + (e.wing
 // highlight marks one entry (your best, or the game just played); limit shows only the top few.
 function renderBoard(el, level, highlight, limit = BOARD_SIZE) {
   const list = level === 'all' ? allTime() : loadBoard()[level];
-  el.textContent = '';
-  if (!list.length) {
-    const p = document.createElement('div');
-    p.className = 'empty';
-    p.textContent = 'No scores yet. Be the first!';
-    el.appendChild(p);
-    return;
-  }
   const shown = list.slice(0, limit).map((e, i) => [e, i + 1]);
   // If your score is below the cut, show it at the bottom anyway
   const mine = list.findIndex(e => e.id === highlight);
   if (mine >= limit) shown.push([list[mine], mine + 1]);
+  boardRows(el, shown, level, highlight, limit);
+}
+
+// The same, but with everyone's scores from the online leaderboard
+function renderOnline(el, board, level, limit = BOARD_SIZE) {
+  const me = board.me, shown = board.rows.slice(0, limit).map(e => [e, e.rank]);
+  if (me && me.rank > limit) shown.push([me, me.rank]);
+  boardRows(el, shown, level, me && me.id, limit);
+}
+
+function boardSays(el, msg) {
+  const p = document.createElement('div');
+  p.className = 'empty';
+  p.textContent = msg;
+  el.prepend(p);
+}
+
+function boardRows(el, shown, level, highlight, limit) {
+  el.textContent = '';
+  if (!shown.length) { boardSays(el, 'No scores yet. Be the first!'); return; }
   for (const [e, rank] of shown) {
     const row = document.createElement('div');
     row.className = 'line' + (e.id === highlight ? ' me' : '') + (rank > limit ? ' far' : '');

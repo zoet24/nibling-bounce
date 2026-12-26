@@ -83,11 +83,14 @@ async function addPlayer() {
 
 async function deletePlayer() {
   if (profiles.length < 2 || !profile) return;
-  if (!confirm('Delete ' + profile.name + '? Their photo, sounds and look go too. Their leaderboard scores stay.')) return;
+  if (!confirm('Delete ' + profile.name + '? Their photo, sounds and look go too. '
+    + (ONLINE_URL ? 'Their scores come off the online leaderboard, but stay on this device.' : 'Their leaderboard scores stay.'))) return;
   const gone = profile;
+  queueDelete(gone);
   profiles = profiles.filter(p => p !== gone);
   if (dbWorks) await profileDb.del(gone.id).catch(() => {});
   await selectProfile(profiles[0]);
+  syncOnline();
 }
 
 // Called when a recording is finished: keep it with the current player
@@ -116,9 +119,8 @@ function gameOver(sc, coinsGot, isBest) {
     profile.coins = (profile.coins || 0) + coinsGot;
     profile.best = profile.best || {};
     if (sc > (profile.best[level] || 0)) profile.best[level] = sc;
-    saveProfile();
   }
-  if (sc <= 0) return;
+  if (sc <= 0) { saveProfile(); return; }
   const entry = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     pid: profile ? profile.id : null, name: profile ? profile.name : 'Player',
@@ -127,6 +129,9 @@ function gameOver(sc, coinsGot, isBest) {
   };
   lastResult.id = entry.id;
   lastResult.rank = addScore(level, entry);
+  queueScore(profile, entry, level, playT);
+  saveProfile();
+  lastResult.online = onlineBoard(level, entry.id);   // sends the score, then finds where it came
 }
 
 // ---------- Who's playing: the chips on the start screen ----------
@@ -174,4 +179,5 @@ async function loadProfiles() {
   addMissingBests();
   const current = profiles.find(p => p.id === store.get(CURRENT_KEY)) || profiles[0];
   await selectProfile(current);
+  syncOnline();
 }

@@ -17,6 +17,7 @@ function showScreen(name) {
   for (const [v, id] of Object.entries(panes)) $(id).classList.toggle('hidden', v !== name);
   for (const s of SCREENS) $(s).classList.toggle('hidden', s !== name);
   if (name !== 'cam') stopCamera();
+  if (name === 'menu') syncOnline();   // sends a changed name or photo
 }
 
 
@@ -241,18 +242,39 @@ function openBoard() {
   showScreen('board');
   renderBoardTab();
 }
-function renderBoardTab() {
+let boardTurn = 0;
+async function renderBoardTab() {
   document.querySelectorAll('[data-bdiff]').forEach(b => setOn(b, b.dataset.bdiff === boardLevel));
-  renderBoard($('boardList'), boardLevel, myBestId(boardLevel));
+  const el = $('boardList'), level = boardLevel, turn = ++boardTurn;
+  if (ONLINE_URL) {
+    el.textContent = '';
+    boardSays(el, 'Loading scores...');
+    const board = await onlineBoard(level);
+    if (turn !== boardTurn) return;   // another tab was picked while this one loaded
+    if (board) { renderOnline(el, board, level); return; }
+  }
+  renderBoard(el, level, myBestId(level));
+  if (ONLINE_URL) boardSays(el, "Can't reach the online leaderboard. Here are this device's scores.");
 }
 
 // ---------- Results at the end of a game ----------
-function showResults() {
+async function showResults() {
   const r = lastResult || { score: score(), rank: 0, level: diff };
   showScreen('results');
   $('resTitle').textContent = 'You scored ' + r.score + '!' + (r.newBest ? ' New best!' : '');
-  $('resRank').textContent = r.rank === 1 ? '\u{1F3C6} Top of the ' + DIFFS[r.level].name + ' leaderboard!'
-    : r.rank ? 'Number ' + r.rank + ' on ' + DIFFS[r.level].name + '!'
-    : 'Not in the top ' + BOARD_SIZE + ' this time. Have another go!';
-  renderBoard($('resList'), r.level, r.id, 5);
+  const el = $('resList');
+  const sayRank = rank => {
+    $('resRank').textContent = rank === 1 ? '\u{1F3C6} Top of the ' + DIFFS[r.level].name + ' leaderboard!'
+      : rank && rank <= BOARD_SIZE ? 'Number ' + rank + ' on ' + DIFFS[r.level].name + '!'
+      : 'Not in the top ' + BOARD_SIZE + ' this time. Have another go!';
+  };
+  if (r.online && ONLINE_URL) {
+    $('resRank').textContent = 'Checking the leaderboard...';
+    el.textContent = '';
+    const board = await r.online;
+    if (r !== lastResult || view !== 'results') return;   // already playing again
+    if (board && board.me) { sayRank(board.me.rank); renderOnline(el, board, r.level, 5); return; }
+  }
+  sayRank(r.rank);
+  renderBoard(el, r.level, r.id, 5);
 }

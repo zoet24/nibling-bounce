@@ -48,7 +48,9 @@ The top left of the start screen shows the player's best score on the chosen lev
 
 ## Leaderboard
 
-The Leaderboard button shows the top 10 scores for each level, with the player's face and the size and wings they flew with. The All time tab shows the best 10 scores from all three levels together, each labelled with the level it was played on. Your own best score is highlighted on every tab, and if it's outside the top 10 it shows as an extra row at the bottom with your rank. After each game you see your score and where it landed. The leaderboard is kept on each device, so players compete with whoever else plays on the same phone, tablet or laptop.
+The Leaderboard button shows the top 10 scores for each level, from everyone who plays, with each player's face and name. The All time tab shows the best 10 scores from all three levels together, each labelled with the level it was played on. Your own best score is highlighted on every tab, and if it's outside the top 10 it shows as an extra row at the bottom with your rank. After each game you see your score and where it landed. Without a connection it shows the scores from that device instead, with the size and wings each player flew with, and new scores are sent next time there's a connection.
+
+There are no accounts. A player lives on one device, so playing on another device means starting a new player.
 
 ## How to play
 
@@ -107,7 +109,9 @@ Gusts of wind blow you up, down, left and right, and arrows show which way. Big 
 
 ## Privacy
 
-Photos and recordings never leave the device. The game saves players, faces, sounds and scores in the browser on that device only. Clearing the browser's site data deletes them.
+Each player's name, small round photo and scores (with the level and date) go on the online leaderboard, where anyone who opens the game can see them. Everything else stays in the browser on that device: the full-size photo, recordings, look, coins and items.
+
+Deleting a player in Customise also removes their name, photo and scores from the online leaderboard. Clearing the browser's site data deletes the players on that device but not their online scores, and the game can't remove those afterwards.
 
 ## Running it locally
 
@@ -118,6 +122,22 @@ python3 -m http.server 8765
 ```
 
 Then go to http://localhost:8765. The microphone and camera need a secure page, so they work on the GitHub Pages site or on `localhost`, but not when you open the file directly.
+
+## The online leaderboard service
+
+`server/` holds a small Cloudflare Worker with a D1 database. It needs Node 22 or newer. To run a copy on your computer, which the game uses whenever it's opened on `localhost`:
+
+```
+cd server
+npx wrangler@4 d1 execute nibling-bounce --local --file schema.sql
+npx wrangler@4 dev --port 8787
+```
+
+These work on the live database. Swap `--remote` for `--local` to try them on your computer's copy first.
+
+- Count players: `npx wrangler@4 d1 execute nibling-bounce --remote --command "SELECT COUNT(*) FROM players"`
+- Find a player: `npx wrangler@4 d1 execute nibling-bounce --remote --command "SELECT pid, name FROM players WHERE name = 'Biscuit'"`
+- Remove a player: `npx wrangler@4 d1 execute nibling-bounce --remote --command "DELETE FROM scores WHERE pid = 'their pid'; DELETE FROM players WHERE pid = 'their pid'"`
 
 ## Switched off for now
 
