@@ -38,7 +38,9 @@ addEventListener('resize', fit);
 addEventListener('orientationchange', () => setTimeout(fit, 200));
 fit();
 
-if (isTouch) $('howTo').textContent = 'Tap anywhere to flap. Tap faster to shout louder!';
+// The last part of the how-to line on the start screen
+const TIP = 'Fly through the gaps and grab coins to spend on hats and capes!';
+$('howTo').textContent = (isTouch ? 'Tap anywhere to flap. ' : 'Flap with Space or the Up arrow. ') + TIP;
 
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },

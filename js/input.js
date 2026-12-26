@@ -2,10 +2,10 @@
 // Nibling Bounce. The files load in order and share one set of names. This one has keys, taps, phone flicks, buttons and full screen.
 
 // ---------- Input ----------
-function press(vol) {
+function press() {
   ensureAudio();
-  if (state === 'ready') { state = 'play'; flap(vol); }
-  else if (state === 'play') flap(vol);
+  if (state === 'ready') { state = 'play'; flap(); }
+  else if (state === 'play') flap();
   else if (state === 'dead' && view === 'results' && deadT > 1.6) toMenu();   // a short pause so mashing doesn't skip the results
 }
 
@@ -24,7 +24,7 @@ addEventListener('keydown', e => {
 
 cv.addEventListener('pointerdown', e => { e.preventDefault(); press(); });
 
-// Phone flick: a sharp upward jerk of the phone flaps, and a harder flick shouts louder.
+// Phone flick: a sharp upward jerk of the phone flaps.
 // "Up" is worked out from gravity, so it works whichever way the phone is held.
 let ctrl = 'tap', grav = null, lastFlick = 0, lastMotionAt = 0;
 const FLICK = 4.5;   // metres per second squared of upward jerk
@@ -40,7 +40,7 @@ addEventListener('devicemotion', e => {
   const now = performance.now();
   if (up > FLICK && now - lastFlick > 220) {
     lastFlick = now;
-    press(Math.min(1, 0.3 + (up - FLICK) / 10));
+    press();
   }
 });
 
@@ -48,9 +48,7 @@ function setCtrl(mode) {
   ctrl = mode;
   store.set('nibling-bounce-ctrl', mode);
   ctrlBtn.textContent = mode === 'flick' ? 'Controls: Flick' : 'Controls: Tap';
-  $('howTo').textContent = mode === 'flick'
-    ? 'Flick the phone up to flap. Flick harder to shout louder! Tapping still works too.'
-    : 'Tap anywhere to flap. Tap faster to shout louder!';
+  $('howTo').textContent = (mode === 'flick' ? 'Flick the phone up to flap, or tap. ' : 'Tap anywhere to flap. ') + TIP;
 }
 
 // iPhones only send motion after this is asked during a tap, so it is asked on taps while in flick mode.

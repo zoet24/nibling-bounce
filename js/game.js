@@ -246,16 +246,15 @@ function drawStorm() {
 }
 let flapCount = 0;
 
-function flap(vol) {
+function flap() {
   const dir = flipped() ? -1 : 1;
   const mul = pick('feather', [1, 0.8, 0.7, 0.62]) * pick('anvil', [1, 1.15, 1.25, 1.35]) * lookWings().lift;
   hero.vy = D.flap * mul * dir;
   hero.flapT = 0.25;
   hero.squishV -= 10;
   // The shout comes on the first flap and every 5th after it, or every flap with a chilli
-  const loud = vol == null ? tapLoudness() : vol;
   const turn = flapCount++ % voice().every === 0;
-  if (turn && !(fx.chilli > 0)) playShout(loud);   // the chilli has its own non-stop shout
+  if (turn && !(fx.chilli > 0)) playShout(FLAP_SHOUT);   // the chilli has its own non-stop shout
   for (let i = 0; i < 3; i++) {
     particles.push({ x: hero.x - R + Math.random() * 2 * R, y: hero.y + 6 * dir, vx: -30 - Math.random() * 40, vy: (30 + Math.random() * 40) * dir,
       g: 60 * dir, life: 0.5, max: 0.5, c: '#ffffff', s: 2 });

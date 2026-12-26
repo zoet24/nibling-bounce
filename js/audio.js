@@ -43,21 +43,11 @@ function tone(freq, dur, type = 'square', vol = 0.12, slideTo = null, delay = 0)
   o.start(t0); o.stop(t0 + dur + 0.02);
 }
 
-// Keyboards and touch screens can't tell how hard you press, so loudness comes from
-// how fast you tap: one calm tap is quiet, frantic flapping is a big shout.
-// In flick mode, a harder flick of the phone is louder instead.
-let taps = [];
-function tapLoudness() {
-  const now = performance.now();
-  taps = taps.filter(x => now - x < 800);
-  taps.push(now);
-  return Math.min(1, 0.3 + 0.14 * (taps.length - 1));
-}
-
 // Plays the recorded word, sped up for a squeaky chipmunk voice.
 // With no recording, a "boing" plays instead.
-// If the word is still playing, it keeps going and just gets louder.
+// If the word is still playing, it carries on instead of starting again.
 const SHOUT_VOL = 0.65;   // the shout sits a little under the music
+const FLAP_SHOUT = 0.7;    // how loud flap shouts are, from 0 to 1
 
 // The voice changes with the power-up you have. rate: speed and pitch together (1 is the real voice).
 // cut: plays only the start of the word. wobble: a shiver in the pitch (times a second, how far).
@@ -126,11 +116,8 @@ function playShout(vol = 1) {
     boingVol = vol;
     return;
   }
+  if (shoutSrc && now < shoutUntil && !v.cut) return;
   shoutGain.gain.cancelScheduledValues(now);
-  if (shoutSrc && now < shoutUntil && !v.cut) {
-    shoutGain.gain.setTargetAtTime(Math.max(vol * SHOUT_VOL, shoutGain.gain.value), now, 0.03);
-    return;
-  }
   if (shoutSrc && now < shoutUntil) { try { shoutSrc.stop(); } catch (e) {} }   // chilli: each shout cuts off the last
   shoutGain.gain.setValueAtTime(vol * SHOUT_VOL, now);
   const s = actx.createBufferSource();
