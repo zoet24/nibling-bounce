@@ -52,13 +52,15 @@ function randomPower() {
 //   gap0 / gapMin: gap size at the start / at its tightest, reached after rampDist of flying
 //   space: extra distance between columns   twoGap: chance a column has a second, tighter gap
 //   gearUp: how much faster the game gets at each coin cloud (0.08 is 8% faster each time)
+//   moveAfter: seconds of play before new columns start sliding up and down (0 is never)
+//   moveMax: how far they end up sliding each way, once fully built up
 const DIFFS = {
   easy:   { name: 'Easy',   hearts: 5, mult: 1, gravity: 850,  flap: -275, maxFall: 340, speed0: 100, gearUp: 0.06,
-            gap0: 138, gapMin: 112, rampDist: 14000, space: 165, twoGap: 0.35 },
+            gap0: 138, gapMin: 112, rampDist: 14000, space: 165, twoGap: 0.35, moveAfter: 0, moveMax: 0 },
   medium: { name: 'Medium', hearts: 3, mult: 2, gravity: 1000, flap: -290, maxFall: 400, speed0: 108, gearUp: 0.08,
-            gap0: 120, gapMin: 94,  rampDist: 11000, space: 140, twoGap: 0.3 },
+            gap0: 120, gapMin: 94,  rampDist: 11000, space: 140, twoGap: 0.3, moveAfter: 120, moveMax: 26 },
   hard:   { name: 'Hard',   hearts: 1, mult: 3, gravity: 1100, flap: -300, maxFall: 430, speed0: 115, gearUp: 0.1,
-            gap0: 108, gapMin: 80,  rampDist: 8000,  space: 125, twoGap: 0.2 },
+            gap0: 108, gapMin: 80,  rampDist: 8000,  space: 125, twoGap: 0.2, moveAfter: 60, moveMax: 34 },
 };
 // gear counts the coin clouds passed. Each one makes the game, the scenery and the music faster,
 // up to 1.9 times the starting speed.
@@ -66,6 +68,29 @@ let gear = 0, baseSpeed = 100;
 const gearFactor = () => Math.min(1.9, 1 + D.gearUp * gear);
 let diff = DIFFS[store.get('nibling-bounce-diff')] ? store.get('nibling-bounce-diff') : 'easy';
 let D = DIFFS[diff];
+
+// ---------- Moving columns ----------
+// Switched off for now while the idea gets more thought. Set this to true to bring it back.
+const MOVING_COLUMNS = false;
+// Columns start with a small, slow slide, then go further and faster over the next two minutes.
+const MOVE_BUILD = 120, MOVE_MIN = 6, MOVE_SLOW = 1.2, MOVE_FAST = 2.2;   // seconds, game pixels, and radians per second
+let playT = 0, movingYet = false;
+// For testing: http://localhost:8765/?clock=55 starts every game with 55 seconds already played. Only works on localhost.
+const CLOCK_START = location.hostname === 'localhost' ? +new URLSearchParams(location.search).get('clock') || 0 : 0;
+// How far through the build-up the game is, from 0 to 1, or -1 when columns keep still
+const moveLevel = () => MOVING_COLUMNS && D.moveAfter && playT >= D.moveAfter ? Math.min(1, (playT - D.moveAfter) / MOVE_BUILD) : -1;
+
+// Slides each moving column, along with the coins and snacks in its gaps
+function moveColumns(dt) {
+  for (const c of columns) {
+    if (!c.slide) continue;
+    c.phase += c.rate * dt;
+    const off = Math.sin(c.phase) * c.slide, dy = off - c.off;
+    c.off = off;
+    for (const s of c.solid) { s[0] += dy; s[1] += dy; }
+    for (const o of c.riders) { if ('base' in o) o.base += dy; else o.y += dy; }
+  }
+}
 
 const COL_W = 32, MAX_HEARTS = 5;
 const BREATHER_EVERY = 9;   // every 9th column is swapped for open sky full of coins
@@ -100,6 +125,7 @@ function reset() {
   storm = 0; stormNext = STORM_EVERY; flash = 0;
   lastMilestone = 0; newBest = false; shake = 0; lastGapY = 120; colCount = 0; invuln = 0;
   clearFx();
+  playT = CLOCK_START; movingYet = false;
   flapCount = 0;
   Object.assign(hero, { x: 110, y: 120, vy: 0, size: lookSize().scale, dead: false, rot: 0, squish: 0, squishV: 0, mouth: 0, flapT: 0 });
 }
@@ -324,6 +350,8 @@ function spawn() {
 
   const gap = D.gap0 - (D.gap0 - D.gapMin) * level;
   let y, gaps, bonusGap = null;
+  // A moving column's gap keeps closer to the last one, so the slide never puts it out of reach
+  const lv = moveLevel(), slideWant = lv < 0 ? 0 : MOVE_MIN + (D.moveMax - MOVE_MIN) * lv, step = 85 - slideWant;
 
   // Sometimes: a safe gap plus a tight bonus gap, with a wall of a block and a half between.
   // The safe gap shrinks a little so both fit, and it stays within reach of the last one.
@@ -336,7 +364,7 @@ function spawn() {
     for (const order of orders) {
       // Where the safe gap's centre can be for this order, before checking it is reachable
       const lo = EDGE + (order === 'above' ? tight + WALL : 0) + safe / 2;
-      const a = Math.max(lo, lastGapY - 85), b = Math.min(lo + free, lastGapY + 85);
+      const a = Math.max(lo, lastGapY - step), b = Math.min(lo + free, lastGapY + step);
       if (a > b) continue;
       y = a + Math.random() * (b - a);
       const s = { top: y - safe / 2, bot: y + safe / 2 };
@@ -346,9 +374,9 @@ function spawn() {
     }
   }
   if (!gaps) {
-    const margin = 22 + gap / 2;
+    const margin = 22 + gap / 2 + slideWant;
     y = margin + Math.random() * (GROUND - 2 * margin);
-    y = Math.max(lastGapY - 85, Math.min(lastGapY + 85, y));   // never a move too big to make
+    y = Math.max(lastGapY - step, Math.min(lastGapY + step, y));   // never a move too big to make
     gaps = [{ top: y - gap / 2, bot: y + gap / 2 }];
   }
 
@@ -359,11 +387,26 @@ function spawn() {
   solid.push([from, GROUND + 100]);
 
   const col = { x: W + 10, solid, p: PALETTES[(Math.random() * PALETTES.length) | 0] };
+  if (slideWant) {
+    // Slide no further than the room above and below the gaps
+    col.slide = Math.max(0, Math.min(slideWant, gaps[0].top - 16, GROUND - 16 - gaps[gaps.length - 1].bot));
+    col.rate = MOVE_SLOW + (MOVE_FAST - MOVE_SLOW) * lv;
+    col.phase = Math.random() < 0.5 ? 0 : Math.PI;   // starts in the middle, heading either way
+    col.off = 0; col.riders = [];
+    if (!movingYet) {
+      movingYet = true;
+      popups.push({ text: 'MOVING BLOCKS!', x: W / 2, y: 100, life: 1.6, color: '#7fd3ff', size: 16 });
+    }
+  }
   columns.push(col);
 
   if (bonusGap) {
     const cy = (bonusGap.top + bonusGap.bot) / 2;
-    for (let i = -1; i <= 1; i++) coins.push({ x: col.x + COL_W / 2 + i * 18, y: cy });
+    for (let i = -1; i <= 1; i++) {
+      const c = { x: col.x + COL_W / 2 + i * 18, y: cy };
+      coins.push(c);
+      if (col.riders) col.riders.push(c);
+    }
   }
   if (prev && Math.random() < (storm > 0 ? 1 : 0.7)) {
     const x1 = prev.x + COL_W + 16, x2 = col.x - 16, n = 3 + ((Math.random() * 3) | 0);
@@ -373,7 +416,9 @@ function spawn() {
     }
   }
   if (colCount > 2 && (storm > 0 || Math.random() < 0.32)) {
-    items.push({ x: col.x + COL_W / 2, base: y, kind: randomPower(), ph: Math.random() * 6 });
+    const it = { x: col.x + COL_W / 2, base: y, kind: randomPower(), ph: Math.random() * 6 };
+    items.push(it);
+    if (col.riders) col.riders.push(it);
   }
   // In a storm there's a snack in every gap and another one between the columns
   if (storm > 0 && prev) {
@@ -428,11 +473,13 @@ function update(dt) {
     hero.vy = Math.cos(t * 4) * 24;
     if (state === 'menu' && Math.sin(t * 4) > 0.97 && hero.flapT <= 0) hero.flapT = 0.25;
   } else if (state === 'play') {
+    playT += dt;
     dist += speed * dt;
     spawnIn -= speed * dt;
     if (spawnIn <= 0) spawn();
     for (const c of columns) c.x -= speed * dt;
     columns = columns.filter(c => c.x + COL_W > -20);
+    moveColumns(dt);
 
     // Gravity: a feather makes it gentle, an anvil makes it brutal, a brain freeze turns it upside down
     const dir = flipped() ? -1 : 1;

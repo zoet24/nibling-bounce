@@ -97,3 +97,7 @@ python3 -m http.server 8765
 ```
 
 Then go to http://localhost:8765. The microphone and camera need a secure page, so they work on the GitHub Pages site or on `localhost`, but not when you open the file directly.
+
+## Switched off for now
+
+Columns can slide up and down after 2 minutes on Medium and 1 minute on Hard, further and faster the longer you last. To try it, set `MOVING_COLUMNS` to `true` in `js/game.js`, then add `?clock=55` to the local address to start each game with 55 seconds already played.
