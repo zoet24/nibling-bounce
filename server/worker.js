@@ -1,15 +1,15 @@
 // The online leaderboard for Nibling Bounce: a Cloudflare Worker with a D1 database.
-// It keeps each player's name, small photo and scores (with the level and date), and nothing else.
+// It keeps each player's name, small photo and scores (with the level, date, size and wings), and nothing else.
 //
 // Every request is a POST with JSON in the body:
-//   /scores  { key, name, thumb, scores: [{ id, level, score, secs, date }] }   adds scores
+//   /scores  { key, name, thumb, scores: [{ id, level, score, secs, date, size, wings }] }   adds scores
 //   /player  { key, name, thumb }   updates a player's name and photo
 //   /delete  { key }                removes a player and all their scores
 //   /board   { key, level, id }     the top 10, plus where you rank (or where the score with that id does)
 // key is a secret made on the player's device. Whoever has it can change that player, so it's never sent back.
 
 const ORIGINS = ['https://zoet24.github.io', 'http://localhost:8765'];
-const LEVELS = ['easy', 'medium', 'hard'];
+const LEVELS = ['easy', 'medium', 'hard'], KIT = ['small', 'medium', 'large'];
 const TOP = 10, MAX_BODY = 40000, MAX_THUMB = 8000, MAX_SCORES = 20;
 // The most points a game could really earn. The best test bot managed about 550 a second.
 const MAX_PER_SEC = 1200, MAX_SCORE = 1000000;
@@ -35,6 +35,8 @@ const savePlayer = (db, pid, b) => db.prepare(
   'INSERT INTO players (pid, name, thumb) VALUES (?1, ?2, ?3) ON CONFLICT (pid) DO UPDATE SET name = ?2, thumb = ?3')
   .bind(pid, cleanName(b.name), cleanThumb(b.thumb));
 
+const cleanKit = k => KIT.includes(k) ? k : null;
+
 const goodScore = s => s && typeof s.id === 'string' && /^[a-z0-9]{6,24}$/.test(s.id) && LEVELS.includes(s.level)
   && Number.isInteger(s.score) && s.score > 0 && s.score <= MAX_SCORE && s.secs > 0 && s.score <= s.secs * MAX_PER_SEC + 100;
 
@@ -45,8 +47,8 @@ const actions = {
     const good = b.scores.filter(goodScore), now = Date.now();
     if (!good.length) return { added: 0 };
     await db.batch([savePlayer(db, pid, b), ...good.map(s => db.prepare(
-      'INSERT INTO scores (id, pid, level, score, date) VALUES (?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING')
-      .bind(s.id, pid, s.level, s.score, Number.isInteger(s.date) && s.date > 0 ? Math.min(s.date, now) : now))]);
+      'INSERT INTO scores (id, pid, level, score, date, size, wings) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING')
+      .bind(s.id, pid, s.level, s.score, Number.isInteger(s.date) && s.date > 0 ? Math.min(s.date, now) : now, cleanKit(s.size), cleanKit(s.wings)))]);
     return { added: good.length };
   },
 
@@ -69,7 +71,7 @@ const actions = {
     check(b.level === 'all' || LEVELS.includes(b.level), 'level');
     const pid = b.key ? await pidOf(b.key) : '';
     const one = b.level !== 'all';   // one level, or all three together
-    const cols = 'SELECT s.id, s.score, s.level, s.date, p.name, p.thumb FROM scores s JOIN players p ON p.pid = s.pid WHERE ';
+    const cols = 'SELECT s.id, s.score, s.level, s.date, s.size, s.wings, p.name, p.thumb FROM scores s JOIN players p ON p.pid = s.pid WHERE ';
     const order = ' ORDER BY s.score DESC, s.date LIMIT ';
     const lv = one ? 's.level = ?1' : '?1 = ?1';
     const [top, mine] = await db.batch([
@@ -78,7 +80,7 @@ const actions = {
         ? db.prepare(cols + lv + ' AND s.pid = ?2 AND s.id = ?3' + order + 1).bind(b.level, pid, b.id)
         : db.prepare(cols + lv + ' AND s.pid = ?2' + order + 1).bind(b.level, pid),
     ]);
-    const row = (r, rank) => ({ id: r.id, name: r.name, thumb: r.thumb, score: r.score, level: r.level, rank });
+    const row = (r, rank) => ({ id: r.id, name: r.name, thumb: r.thumb, score: r.score, level: r.level, size: r.size, wings: r.wings, rank });
     const rows = top.results.map((r, i) => row(r, i + 1));
     let me = null;
     const m = mine.results[0];

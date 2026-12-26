@@ -30,7 +30,8 @@ function onlineKey(p) {
 function queueScore(p, entry, level, secs) {
   if (!ONLINE_URL || !p) return;
   onlineKey(p);
-  p.unsent = [...(p.unsent || []), { id: entry.id, level, score: entry.score, secs: Math.ceil(secs), date: entry.date }];
+  p.unsent = [...(p.unsent || []), { id: entry.id, level, score: entry.score, secs: Math.ceil(secs), date: entry.date,
+    size: entry.size, wings: entry.wings }];
 }
 
 // Players deleted here still have to be removed online, even if that has to wait for a connection

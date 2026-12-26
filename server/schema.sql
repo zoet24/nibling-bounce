@@ -9,7 +9,9 @@ CREATE TABLE IF NOT EXISTS scores (
   pid   TEXT NOT NULL,
   level TEXT NOT NULL,
   score INTEGER NOT NULL,
-  date  INTEGER NOT NULL
+  date  INTEGER NOT NULL,
+  size  TEXT,   -- what they flew with: small, medium or large
+  wings TEXT
 );
 CREATE INDEX IF NOT EXISTS by_level ON scores (level, score DESC, date);
 CREATE INDEX IF NOT EXISTS by_score ON scores (score DESC, date);

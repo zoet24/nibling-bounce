@@ -48,7 +48,7 @@ The top left of the start screen shows the player's best score on the chosen lev
 
 ## Leaderboard
 
-The Leaderboard button shows the top 10 scores for each level, from everyone who plays, with each player's face and name. The All time tab shows the best 10 scores from all three levels together, each labelled with the level it was played on. Your own best score is highlighted on every tab, and if it's outside the top 10 it shows as an extra row at the bottom with your rank. After each game you see your score and where it landed. Without a connection it shows the scores from that device instead, with the size and wings each player flew with, and new scores are sent next time there's a connection.
+The Leaderboard button shows the top 10 scores for each level, from everyone who plays, with each player's face, name and the size and wings they flew with. The All time tab shows the best 10 scores from all three levels together, each labelled with the level it was played on. Your own best score is highlighted on every tab, and if it's outside the top 10 it shows as an extra row at the bottom with your rank. After each game you see your score and where it landed. Without a connection it shows the scores from that device instead, and new scores are sent next time there's a connection.
 
 There are no accounts. A player lives on one device, so playing on another device means starting a new player.
 
@@ -109,7 +109,7 @@ Gusts of wind blow you up, down, left and right, and arrows show which way. Big 
 
 ## Privacy
 
-Each player's name, small round photo and scores (with the level and date) go on the online leaderboard, where anyone who opens the game can see them. Everything else stays in the browser on that device: the full-size photo, recordings, look, coins and items.
+Each player's name, small round photo and scores (with the level, date, size and wings) go on the online leaderboard, where anyone who opens the game can see them. Everything else stays in the browser on that device: the full-size photo, recordings, look, coins and items.
 
 Deleting a player in Customise also removes their name, photo and scores from the online leaderboard. Clearing the browser's site data deletes the players on that device but not their online scores, and the game can't remove those afterwards.
 

@@ -3,8 +3,8 @@
 
 // ---------- Music ----------
 // A chiptune loop. It gets faster and wilder the further you fly:
-// the tempo climbs, the key creeps up, notes go random and jump octaves,
-// the drums fill in and a squealing arpeggio joins at the end.
+// the tempo climbs, the key creeps up and notes start to go random.
+// In a storm they jump octaves, the drums fill in and a squealing arpeggio joins.
 const MUSIC_VOL = 0.42;
 let musicOn = store.get('nibling-bounce-music') !== 'off';
 let musicPlaying = false, nextNote = 0, step = 0, musicTimer = null;
@@ -20,9 +20,9 @@ const MOTIF_B = [3, -1, 2, 1, -1, 2, -1, 0, 4, -1, 3, -1, 2, 1, 0, -1];
 
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 // Both step up at each coin cloud along with the game's speed
-// A storm pushes both right up while it lasts
-const chaos = () => Math.min(1, gear / 8 + (storm > 0 ? 0.7 : 0));
-const bpm = () => Math.min(280, 118 * Math.pow(gearFactor(), 1.3) * speedMul * (storm > 0 ? 1.25 : 1));
+// A storm pushes both right up while it lasts. Without one the wildness stops at 0.4, so it always calms down again after
+const chaos = () => Math.min(0.4, gear * 0.06) + (storm > 0 ? 0.6 : 0);
+const bpm = () => Math.min(280, 118 * gearFactor() * speedMul * (storm > 0 ? 1.25 : 1));
 
 // How many semitones the key has crept up
 const keyShift = () => Math.floor(chaos() * 4);
