@@ -21,9 +21,9 @@ Each player on the start screen keeps their own name, face, shout, look, coins a
 
 | Wings | What they do |
 |---|---|
-| Small | Lots of little flaps with gentle gravity, so you have more control, but storms toss you about |
+| Small | Gentle hops give you more control in tight gaps, but storms toss you about |
 | Medium | A good all-rounder |
-| Big | Every flap lifts you a long way, but big wings slow you down. They keep you steady in storms |
+| Big | Steady in storms and a little slower, but they fall faster, so they take more flapping and are harder to steer |
 
 The first item in each Style row is free. The rest cost coins, which players collect in their games and spend in the Style tab. Tap an item to try it on, then tap again to buy it. Players can try on anything, even if they can't afford it yet. Bought items stay with that player.
 

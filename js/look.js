@@ -58,7 +58,7 @@ const WINGS = {
     speed: 1,
     draw: 0.72,
     gusts: 1.4,
-    desc: "Fast and frantic, but storms toss you about.",
+    desc: "Gentle hops for tight gaps, but storms toss you about.",
   },
   medium: {
     label: "Medium",
@@ -72,13 +72,13 @@ const WINGS = {
   },
   large: {
     label: "Big",
-    lift: 1.2,
-    gravity: 1,
-    fall: 1,
+    lift: 1,
+    gravity: 1.15,
+    fall: 1.15,
     speed: 0.93,
     draw: 1.35,
     gusts: 0.5,
-    desc: "Slow and heavy, but steady in storms.",
+    desc: "Steady in storms, but harder to steer.",
   },
 };
 
