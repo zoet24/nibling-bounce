@@ -59,6 +59,8 @@ Some columns have a wide safe gap and a tight gap full of coins. Every ninth col
 
 After a crash you see your score and the leaderboard, then go back to the start screen so the next player can take a turn.
 
+Collect coins in a row and the coin sound climbs higher, up to a top note. It starts again from the bottom when there's a break.
+
 ## Power-ups
 
 Your shout plays on the first flap and every fifth flap after that. Some power-ups change how it sounds.

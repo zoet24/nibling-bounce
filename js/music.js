@@ -24,6 +24,9 @@ const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const chaos = () => Math.min(1, gear / 8 + (storm > 0 ? 0.7 : 0));
 const bpm = () => Math.min(280, 118 * Math.pow(gearFactor(), 1.3) * speedMul * (storm > 0 ? 1.25 : 1));
 
+// How many semitones the key has crept up
+const keyShift = () => Math.floor(chaos() * 4);
+
 function mNote(m, time, dur, type, vol, detune = 0) {
   const o = actx.createOscillator(), g = actx.createGain();
   o.type = type; o.frequency.value = mtof(m); o.detune.value = detune;
@@ -56,7 +59,7 @@ function mKick(time) {
 
 function playStep(s, time) {
   const c = chaos(), bar = Math.floor(s / 16) % 4, i = s % 16, ch = CHORDS[bar];
-  const key = 60 + Math.floor(c * 4) + ch.root;
+  const key = 60 + keyShift() + ch.root;
   const len = 60 / bpm() / 4;
 
   if (i % 8 === 0) mKick(time);

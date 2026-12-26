@@ -118,12 +118,28 @@ function clearFx() {
   stacks = {};
 }
 
+// Coins in a row climb up a scale that fits the music, then stay on the top note.
+// Flying COIN_BREAK game pixels without a coin starts again from the bottom.
+// That's enough to miss one coin in a line, but not to pass a column.
+const COIN_SCALE = [79, 81, 84, 86, 88, 91, 93, 96, 98, 100];   // G5 up to E7, as MIDI notes
+const COIN_TOP = COIN_SCALE.length - 3, COIN_BREAK = 60;
+let coinRun = 0, lastCoinDist = 0;
+function coinSound() {
+  coinRun = dist - lastCoinDist > COIN_BREAK ? 0 : coinRun + 1;
+  lastCoinDist = dist;
+  // Each coin plays its own note, then one two steps higher
+  const i = Math.min(coinRun, COIN_TOP), key = keyShift();
+  tone(mtof(COIN_SCALE[i] + key), 0.05, 'square', 0.06);
+  tone(mtof(COIN_SCALE[i + 2] + key), 0.09, 'square', 0.06, null, 0.05);
+}
+
 function reset() {
   speed = D.speed0; baseSpeed = D.speed0; gear = 0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0;
   hearts = Math.max(1, Math.min(MAX_HEARTS, D.hearts + lookSize().hearts));   // small: one fewer, large: one more
   spawnIn = 200; columns = []; coins = []; items = []; particles = []; popups = [];
   storm = 0; stormNext = STORM_EVERY; flash = 0;
   lastMilestone = 0; newBest = false; shake = 0; lastGapY = 120; colCount = 0; invuln = 0;
+  coinRun = 0; lastCoinDist = -COIN_BREAK * 2;
   clearFx();
   playT = CLOCK_START; movingYet = false;
   flapCount = 0;
@@ -509,7 +525,7 @@ function update(dt) {
         c.taken = true;
         const worth = 10 * D.mult * (1 + n('chilli'));   // chilli: x2, x3, x4
         bonus += worth; coinCount++;
-        tone(1320, 0.05, 'square', 0.06); tone(1760, 0.09, 'square', 0.06, null, 0.05);
+        coinSound();
         popups.push({ text: '+' + worth, x: c.x, y: c.y - 6, life: 0.6, color: '#ffcc33', size: 10 });
       }
     }
