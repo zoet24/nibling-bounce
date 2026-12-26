@@ -54,6 +54,7 @@ const playerBest = () => (profile && profile.best && profile.best[diff]) || 0;
 let switching = 0;
 async function selectProfile(p) {
   const my = ++switching;
+  buying = null;
   profile = p;
   store.set(CURRENT_KEY, p.id);
   look = { ...LOOK_DEFAULT, ...(p.look || {}) };

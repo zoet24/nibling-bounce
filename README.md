@@ -24,7 +24,7 @@ Each player on the start screen keeps their own name, face, shout, look, coins a
 | Medium | A good all-rounder |
 | Big | Every flap lifts you a long way, but big wings slow you down |
 
-The first item in each Style row is free. The rest cost coins, which players collect in their games and spend in the Style tab. Tap an item to see its price, then tap again to buy it. Bought items stay with that player.
+The first item in each Style row is free. The rest cost coins, which players collect in their games and spend in the Style tab. Tap an item to try it on, then tap again to buy it. Players can try on anything, even if they can't afford it yet. Bought items stay with that player.
 
 | | Free | 40 coins | 50 to 75 coins | 150 coins and up |
 |---|---|---|---|---|

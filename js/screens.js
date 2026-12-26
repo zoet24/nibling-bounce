@@ -7,6 +7,7 @@ const SCREENS = ['cam', 'crop', 'results'];
 let view = 'menu';   // which screen is showing (null while playing)
 function showScreen(name) {
   view = name;
+  if (name !== 'custom') stopTryOn();
   // The start menu, customise and the leaderboard share one box: only its contents change
   const panes = { menu: 'home', custom: 'custom', board: 'board' };
   $('menu').classList.toggle('hidden', !(name in panes));
@@ -32,15 +33,23 @@ function openCustom(tab = custTab, focusName = false) {
 
 function setTab(tab) {
   custTab = tab;
-  if (buying) { buying = null; refreshCustom(); }
+  if (buying) { stopTryOn(); refreshCustom(); }
   document.querySelectorAll('#custom .tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   for (const k of ['me', 'body', 'style']) $('tab-' + k).classList.toggle('hidden', k !== tab);
 }
 
 const coinsHave = () => (profile && profile.coins) || 0;
-// Items with a price are bought one by one with coins. A first tap asks, a second tap buys.
+// Items with a price are bought one by one with coins. A first tap tries the item on, a second tap buys it.
+// While trying on, the item is only in look, which is what gets drawn. The player's saved look stays as it was.
 const owns = (key, k) => !LOOK_OPTS[key][k].cost || (profile && profile.owned || []).includes(key + ':' + k);
-let buying = null;   // the item waiting for its second tap, as 'hat:crown'
+let buying = null;   // the item being tried on, as 'hat:crown'
+function stopTryOn() {
+  if (!buying) return;
+  buying = null;
+  look = { ...LOOK_DEFAULT, ...(profile && profile.look) };
+}
+// What choosing an item changes. A new face accessory starts in its usual spot.
+const wearing = (key, k) => key === 'face' && FACES[k].x != null ? { face: k, faceX: FACES[k].x, faceY: FACES[k].y } : { [key]: k };
 const shopSay = msg => { $('dragHint').textContent = msg; };
 // What to call an item in a message: 'crown', 'eye patch', 'gold cape', 'rainbow trail'
 const itemName = (key, o) => (o.name || o.label).toLowerCase() + (key === 'cape' || key === 'trail' ? ' ' + key : '');
@@ -62,35 +71,35 @@ function renderChoices(key) {
   }
   for (const [k, o] of Object.entries(LOOK_OPTS[key])) {
     const b = document.createElement('button');
-    const id = key + ':' + k, forSale = !owns(key, k), asking = buying === id;
-    b.textContent = !forSale ? o.label : asking ? 'Buy? \u{1FA99}' + o.cost : o.label + ' \u{1FA99}' + o.cost;
+    const id = key + ':' + k, forSale = !owns(key, k), trying = buying === id, afford = coinsHave() >= o.cost;
+    b.textContent = !forSale ? o.label : trying && afford ? 'Buy now? \u{1FA99}' + o.cost : o.label + ' \u{1FA99}' + o.cost;
     b.title = forSale ? o.label + ': ' + o.cost + ' coins' : o.label;
-    if (forSale) b.classList.add(asking ? 'buy' : coinsHave() >= o.cost ? 'forSale' : 'locked');
+    if (forSale) b.classList.add(!afford ? 'locked' : trying ? 'buy' : 'forSale');
     if (look[key] === k) b.classList.add('on');
     b.addEventListener('click', () => {
       b.blur();
-      if (forSale) {
-        if (coinsHave() < o.cost) {
-          buying = null;
-          refreshCustom();
-          shopSay('The ' + itemName(key, o) + ' costs ' + o.cost + ' coins. You need ' + (o.cost - coinsHave()) + ' more!');
-          return;
-        }
-        if (!asking) {
+      if (forSale && !(trying && afford)) {
+        if (!trying) {
+          stopTryOn();
           buying = id;
+          Object.assign(look, wearing(key, k));
           refreshCustom();
-          shopSay('Tap again to buy the ' + itemName(key, o) + ' for ' + o.cost + ' coins.');
-          return;
         }
+        shopSay('Trying on the ' + itemName(key, o) + '. ' + (afford ? 'Tap again to buy it for ' + o.cost + ' coins.'
+          : 'It costs ' + o.cost + ' coins, so you need ' + (o.cost - coinsHave()) + ' more!'));
+        return;
+      }
+      if (forSale) {
+        // Keep the item just as it was tried on, including where a face accessory was dragged to
         profile.coins -= o.cost;
         profile.owned.push(id);
         buying = null;
-      } else buying = null;
-      const change = { [key]: k };
-      // A new face accessory starts in its usual spot
-      if (key === 'face' && FACES[k].x != null) { change.faceX = FACES[k].x; change.faceY = FACES[k].y; }
-      setLook(change);
-      if (forSale) shopSay('You bought the ' + itemName(key, o) + '! ' + coinsHave() + ' coins left.');
+        setLook({});
+        shopSay('You bought the ' + itemName(key, o) + '! ' + coinsHave() + ' coins left.');
+        return;
+      }
+      stopTryOn();
+      setLook(wearing(key, k));
     });
     box.appendChild(b);
   }
@@ -145,7 +154,13 @@ cv.addEventListener('pointermove', e => {
   const [x, y] = canvasToFace(e);
   Object.assign(look, { faceX: clampFace(x), faceY: clampFace(y) });
 });
-const endFaceDrag = () => { if (faceDrag === null) return; faceDrag = null; setLook({}); };
+const endFaceDrag = () => {
+  if (faceDrag === null) return;
+  faceDrag = null;
+  if (!buying) { setLook({}); return; }
+  // While trying something on, only save the move if it's the player's own accessory
+  if (profile && !buying.startsWith('face:')) { Object.assign(profile.look, { faceX: look.faceX, faceY: look.faceY }); saveProfile(); }
+};
 cv.addEventListener('pointerup', endFaceDrag);
 cv.addEventListener('pointercancel', endFaceDrag);
 const clampFace = v => Math.max(-0.75, Math.min(0.75, v));
