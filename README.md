@@ -6,11 +6,12 @@ Take or choose a photo, crop your face into a circle, and record a word. Your fa
 
 ## Players
 
-Each player on the start screen keeps their own name, face, shout, look, coins and best scores. Tap a face to switch players, or tap New to add one. Customise opens three tabs:
+Each player on the start screen keeps their own name, face, shout, look, coins and best scores. Tap a face to switch players, or tap New to add one. Customise opens four tabs:
 
 - **Me:** your name, a photo (Take opens the camera, Choose picks a saved photo), and your flap shout.
 - **Body:** your size, your wings and the wing colour.
 - **Style:** a hat, a face accessory, a cape and a trail. Drag the face accessory on the picture to move it.
+- **Extras:** extra hearts and shields for your next game.
 
 | Size | What it does |
 |---|---|
@@ -32,6 +33,8 @@ The first item in each Style row is free. The rest cost coins, which players col
 | Face | Moustache | Sunglasses | Eye patch (75) | |
 | Cape | Red | Blue | Purple (60) | Gold (250) |
 | Trail | Sparkles | | Bubbles (50) | Rainbow (200) |
+
+Extras cost 100 coins for the first, 200 for the second and 300 for the third, with up to three hearts and three shields each. Tap one to see how you'd start, then tap again to buy it. They only last for one game: the first flap uses them up, and the prices go back to the start. Extra hearts also raise the most hearts you can have in that game, which is normally 5.
 
 Sizes, wings and wing colours are always free, because they change how you fly rather than how you look.
 
@@ -78,7 +81,7 @@ Your shout plays on the first flap and every fifth flap after that. Some power-u
 | Feather | Floaty gravity | High and floaty |
 | Anvil | Drops like a stone | Very deep and very slow |
 | Ghost | Fly through blocks for a few seconds | Spooky echo |
-| Heart | One extra heart, up to 5 | Normal |
+| Heart | One extra heart, up to 5 (more if you bought extra hearts) | Normal |
 
 With two voice-changing power-ups at once, the stronger one wins: chilli, then ghost, anvil, burger, broccoli, feather and ice cream.
 

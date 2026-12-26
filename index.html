@@ -9,7 +9,7 @@
 
 <!-- Bump ?v= on every file after a change, so browsers fetch the new files together
      instead of mixing cached old scripts with the new page. -->
-<link rel="stylesheet" href="css/style.css?v=26">
+<link rel="stylesheet" href="css/style.css?v=28">
 </head>
 <body>
 <div id="wrap">
@@ -49,6 +49,7 @@
           <button data-tab="me" class="on">Me</button>
           <button data-tab="body">Body</button>
           <button data-tab="style">Style</button>
+          <button data-tab="extras">Extras</button>
         </div>
         <div id="tab-me" class="tab">
           <div class="opt"><span>Name</span><input id="nameIn" maxlength="12" autocomplete="off" spellcheck="false"></div>
@@ -69,6 +70,11 @@
           <div class="opt"><span>Cape</span><div class="choices" data-opt="cape"></div></div>
           <div class="opt"><span>Trail</span><div class="choices" data-opt="trail"></div></div>
           <p class="small" id="dragHint"></p>
+        </div>
+        <div id="tab-extras" class="tab hidden">
+          <div class="opt"><span>Hearts</span><div class="choices" data-extra="hearts"></div></div>
+          <div class="opt"><span>Shields</span><div class="choices" data-extra="shields"></div></div>
+          <p class="desc" id="extraHint"></p>
         </div>
         <div class="row custFoot">
           <p class="small coins" id="coinsLine"></p>
@@ -126,16 +132,16 @@
   <div id="rotate">Turn your phone sideways for a bigger game!</div>
 </div>
 
-<script src="js/core.js?v=26"></script>
-<script src="js/look.js?v=26"></script>
-<script src="js/face.js?v=26"></script>
-<script src="js/audio.js?v=26"></script>
-<script src="js/music.js?v=26"></script>
-<script src="js/game.js?v=26"></script>
-<script src="js/draw.js?v=26"></script>
-<script src="js/board.js?v=26"></script>
-<script src="js/profiles.js?v=26"></script>
-<script src="js/screens.js?v=26"></script>
-<script src="js/input.js?v=26"></script>
+<script src="js/core.js?v=28"></script>
+<script src="js/look.js?v=28"></script>
+<script src="js/face.js?v=28"></script>
+<script src="js/audio.js?v=28"></script>
+<script src="js/music.js?v=28"></script>
+<script src="js/game.js?v=28"></script>
+<script src="js/draw.js?v=28"></script>
+<script src="js/board.js?v=28"></script>
+<script src="js/profiles.js?v=28"></script>
+<script src="js/screens.js?v=28"></script>
+<script src="js/input.js?v=28"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 'use strict';
 // Nibling Bounce. The files load in order and share one set of names. This one has the saved players:
-// each has a name, face, flap shout, look, best scores, coins to spend and the items they've bought.
+// each has a name, face, flap shout, look, best scores, coins to spend, the items they've bought and any extras for their next game.
 // They live in this browser's own database (IndexedDB), which has room for photos and recordings.
 
 // ---------- The database ----------
@@ -36,7 +36,7 @@ function newProfileData(name) {
   return {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
     name, faceURL: null, thumb: null, shout: null,
-    look: { ...LOOK_DEFAULT }, best: { easy: 0, medium: 0, hard: 0 }, coins: 0, owned: [], created: Date.now(),
+    look: { ...LOOK_DEFAULT }, best: { easy: 0, medium: 0, hard: 0 }, coins: 0, owned: [], extras: { hearts: 0, shields: 0 }, created: Date.now(),
   };
 }
 

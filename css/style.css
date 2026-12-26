@@ -69,6 +69,7 @@ button[data-diff] { display: inline-flex; align-items: center; gap: .3em; }
 .choices button.locked { background: #55556a; color: #c8c8d6; }
 .choices button.forSale { background: #3a3a5a; color: #ffcc33; }
 .choices button.buy { background: #5fe07a; color: #2b1d14; text-shadow: none; outline: .14em solid #fff; }
+.choices button.owned:disabled { opacity: 1; outline: none; }
 .swatches button { width: 1.8em; height: 1.8em; padding: 0; }
 .desc { font-size: .5em !important; color: #c9d6ff; text-align: left; margin: 0 !important; }
 #nameIn { font: inherit; font-weight: bold; font-size: .62em; width: 10em; padding: .2em .4em; border: .15em solid #2b1d14;

@@ -134,23 +134,27 @@ function coinSound() {
 }
 
 // Hearts at the start of a game, from 1 (small on Hard) to 5 (large on Easy). Small has one fewer, large has one more.
-const startHearts = () => Math.max(1, Math.min(MAX_HEARTS, D.hearts + lookSize().hearts));
+// Any bought in the Extras tab for the next game go on top.
+const startHearts = () => Math.max(1, Math.min(MAX_HEARTS, D.hearts + lookSize().hearts)) + extraCount('hearts');
+const startShields = () => extraCount('shields');
 
 // Small bodies are quick, big ones and big wings are slower
 const lookSpeed = () => lookSize().speed * lookWings().speed;
 const startSpeed = () => D.speed0 * lookSpeed();
 // The speed on the speedometer. It follows the real one smoothly, and drops to nothing after a crash.
 let dialSpeed = 0;
+let heartLimit = MAX_HEARTS;   // the most hearts you can have this game: any bought for it raise the limit
 
 function reset() {
   speed = baseSpeed = startSpeed(); gear = 0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0;
-  hearts = startHearts();
+  hearts = startHearts(); heartLimit = MAX_HEARTS + extraCount('hearts');
   spawnIn = 200; columns = []; coins = []; items = []; particles = []; popups = [];
   storm = 0; stormNext = STORM_EVERY; flash = 0;
   lastMilestone = 0; newBest = false; shake = 0; lastGapY = 120; colCount = 0; invuln = 0;
   smoke = [];
   coinRun = 0; lastCoinDist = -COIN_BREAK * 2;
   clearFx();
+  stacks.shield = startShields(); fx.shield = stacks.shield > 0;
   playT = CLOCK_START; movingYet = false;
   flapCount = 0;
   Object.assign(hero, { x: 110, y: 120, vy: 0, size: lookSize().scale, dead: false, rot: 0, squish: 0, squishV: 0, mouth: 0, flapT: 0 });
@@ -333,7 +337,7 @@ function eat(kind) {
   const p = POWERS[kind];
   if (OPPOSITES[kind]) { fx[OPPOSITES[kind]] = 0; stacks[OPPOSITES[kind]] = 0; }
   let say = p.say;
-  if (kind === 'heart') hearts = Math.min(MAX_HEARTS, hearts + 1);
+  if (kind === 'heart') hearts = Math.min(heartLimit, hearts + 1);
   else {
     const was = n(kind);
     stacks[kind] = Math.min(MAX_STACK, was + 1);

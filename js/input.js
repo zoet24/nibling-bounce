@@ -4,7 +4,7 @@
 // ---------- Input ----------
 function press() {
   ensureAudio();
-  if (state === 'ready') { state = 'play'; flap(); }
+  if (state === 'ready') { state = 'play'; useExtras(); flap(); }
   else if (state === 'play') flap();
   else if (state === 'dead' && view === 'results' && deadT > 1.6) toMenu();   // a short pause so mashing doesn't skip the results
 }

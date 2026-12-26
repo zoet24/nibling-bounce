@@ -36,7 +36,7 @@ function setTab(tab) {
   custTab = tab;
   if (buying) { stopTryOn(); refreshCustom(); }
   document.querySelectorAll('#custom .tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  for (const k of ['me', 'body', 'style']) $('tab-' + k).classList.toggle('hidden', k !== tab);
+  for (const k of ['me', 'body', 'style', 'extras']) $('tab-' + k).classList.toggle('hidden', k !== tab);
 }
 
 const coinsHave = () => (profile && profile.coins) || 0;
@@ -106,6 +106,55 @@ function renderChoices(key) {
   }
 }
 
+// ---------- Extras: hearts and shields for the next game ----------
+// They're bought in order and each one costs more than the last. They only last one game, then the prices start again.
+const EXTRAS = {
+  hearts:  { one: 'heart',  icon: '\u2764\uFE0F' },
+  shields: { one: 'shield', icon: '\u{1F6E1}\uFE0F' },
+};
+const EXTRA_COSTS = [100, 200, 300];
+const extrasOwned = k => (profile && profile.extras && profile.extras[k]) || 0;
+// Counts the one being tried out too, so it shows beside the menu before it's bought
+const extraCount = k => extrasOwned(k) + (buying === 'extra:' + k ? 1 : 0);
+// The first flap of a game uses them up. The game already has its hearts and shields by then.
+function useExtras() {
+  if (!extrasOwned('hearts') && !extrasOwned('shields')) return;
+  profile.extras = { hearts: 0, shields: 0 };
+  saveProfile();
+}
+const extraSay = msg => { $('extraHint').textContent = msg; };
+
+function renderExtras(k) {
+  const box = document.querySelector('.choices[data-extra="' + k + '"]'), { one, icon } = EXTRAS[k];
+  const have = extrasOwned(k), id = 'extra:' + k;
+  box.textContent = '';
+  EXTRA_COSTS.forEach((cost, i) => {
+    const b = document.createElement('button');
+    const trying = i === have && buying === id, afford = coinsHave() >= cost;
+    b.textContent = i < have ? icon + ' \u2713' : trying && afford ? 'Buy now? \u{1FA99}' + cost : icon + ' \u{1FA99}' + cost;
+    b.title = i < have ? 'Ready for your next game' : 'Extra ' + one + ': ' + cost + ' coins';
+    b.classList.add(i < have ? 'on' : !afford ? 'locked' : trying ? 'buy' : 'forSale');
+    b.disabled = i !== have;
+    if (i < have) b.classList.add('owned');
+    b.addEventListener('click', () => {
+      b.blur();
+      if (trying && afford) {
+        profile.coins -= cost;
+        profile.extras = { hearts: extrasOwned('hearts'), shields: extrasOwned('shields'), [k]: have + 1 };
+        buying = null;
+        saveProfile();
+        refreshCustom();
+        extraSay('You bought an extra ' + one + ' for your next game! ' + coinsHave() + ' coins left.');
+        return;
+      }
+      if (!trying) { stopTryOn(); buying = id; refreshCustom(); }
+      extraSay(afford ? 'Tap again to buy this for your next game. It costs ' + cost + ' coins.'
+        : 'It costs ' + cost + ' coins, so you need ' + (cost - coinsHave()) + ' more!');
+    });
+    box.appendChild(b);
+  });
+}
+
 function setLook(change) {
   Object.assign(look, change);
   if (profile) { profile.look = { ...look }; saveProfile(); }
@@ -120,6 +169,8 @@ function refreshCustom() {
   $('hearBtn').disabled = !shout;
   $('recBtn').innerHTML = shout ? '&#9679; Again' : '&#9679; Record';
   for (const k of ['size', 'wings', 'wingCol', 'hat', 'face', 'cape', 'trail']) renderChoices(k);
+  for (const k of Object.keys(EXTRAS)) renderExtras(k);
+  extraSay('Get a boost for your next game. Extras only last one game!');
   $('desc-size').textContent = lookSize().desc;
   $('desc-wings').textContent = lookWings().desc;
   $('coinsLine').textContent = '\u{1FA99} ' + coinsHave() + ' coins to spend';

@@ -249,7 +249,7 @@ function drawHero(h = hero, L = look) {
   if (fx.ghost > 0) ctx.globalAlpha = 0.45;
   if (invuln > 0 && Math.floor(t * 12) % 2) ctx.globalAlpha = 0.35;
 
-  if (fx.shield) {
+  if (state === 'menu' ? startShields() > 0 : fx.shield) {
     const sr = R * h.size + 7 + Math.sin(t * 5);
     ctx.globalAlpha *= 0.3; ell(0, 0, sr, sr, '#7fd3ff'); ctx.globalAlpha /= 0.3;
     ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, sr, 0, Math.PI * 2); ctx.stroke();
@@ -341,6 +341,12 @@ function drawSpeedo() {
   ctx.restore();
 }
 
+// A power-up's picture under BEST, with how many you have
+function drawPower(k, x, count) {
+  drawIcon(k, x, 36, 0.8);
+  if (count > 1) text('x' + count, x + 9, 30, 8, '#ffffff', 'left');
+}
+
 function drawHud() {
   text('SCORE ' + String(score()).padStart(5, '0'), W - 8, 14, 13, '#ffffff', 'right');
   drawCoin(W - 70, 31);
@@ -354,8 +360,7 @@ function drawHud() {
     if (k === 'heart') continue;
     if (!n(k)) continue;
     const left = k === 'shield' ? 1 : fx[k] / (POWERS[k].time * (EXTENDS[k] ? n(k) : 1));
-    drawIcon(k, x, 36, 0.8);
-    if (n(k) > 1) text('x' + n(k), x + 9, 30, 8, '#ffffff', 'left');
+    drawPower(k, x, n(k));
     if (k !== 'shield') {
       ctx.fillStyle = OUT; ctx.fillRect(x - 9, 47, 18, 4);
       ctx.fillStyle = POWERS[k].col; ctx.fillRect(x - 8, 48, 16 * left, 2);
@@ -399,6 +404,7 @@ function draw() {
       text(ch, x0 + i * cw, 42 + Math.sin(t * 5 + i * 0.6) * 4, 32, i < 7 ? '#ffcc33' : '#5fe07a');
     });
     drawCounter(startHearts());   // changes as you pick a player, level or size
+    if (startShields() > 0) drawPower('shield', 16, startShields());   // same place as in a game
     drawSpeedo();
   } else {
     drawHud();
