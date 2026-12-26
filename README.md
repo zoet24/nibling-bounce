@@ -14,7 +14,7 @@ Each player on the start screen keeps their own name, face, shout, look, coins a
 
 | Size | What it does |
 |---|---|
-| Small | Fits through gaps more easily and flies a little faster, but has one less heart (always at least one) |
+| Small | Fits through gaps more easily and flies a little faster, but has one less heart |
 | Medium | A good all-rounder |
 | Large | Harder to squeeze through gaps, but slower, with one extra heart and a longer reach for coins |
 
@@ -51,7 +51,7 @@ The Leaderboard button shows the top 10 scores for each level, with the player's
 
 | | Easy | Medium | Hard |
 |---|---|---|---|
-| Hearts | 5 | 3 | 1 |
+| Hearts | 4 | 3 | 2 |
 | Points | x1 | x2 | x3 |
 | Gaps | Widest | Middle | Tightest |
 | Speed-up per coin cloud | 6% | 8% | 10% |
@@ -77,7 +77,7 @@ Your shout plays on the first flap and every fifth flap after that. Some power-u
 | Feather | Floaty gravity | High and floaty |
 | Anvil | Drops like a stone | Very deep and very slow |
 | Ghost | Fly through blocks for a few seconds | Spooky echo |
-| Heart | One extra heart, up to 6 | Normal |
+| Heart | One extra heart, up to 5 | Normal |
 
 With two voice-changing power-ups at once, the stronger one wins: chilli, then ghost, anvil, burger, broccoli, feather and ice cream.
 

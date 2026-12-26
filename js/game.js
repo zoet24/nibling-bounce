@@ -55,11 +55,11 @@ function randomPower() {
 //   moveAfter: seconds of play before new columns start sliding up and down (0 is never)
 //   moveMax: how far they end up sliding each way, once fully built up
 const DIFFS = {
-  easy:   { name: 'Easy',   hearts: 5, mult: 1, gravity: 850,  flap: -275, maxFall: 340, speed0: 100, gearUp: 0.06,
+  easy:   { name: 'Easy',   hearts: 4, mult: 1, gravity: 850,  flap: -275, maxFall: 340, speed0: 100, gearUp: 0.06,
             gap0: 138, gapMin: 112, rampDist: 14000, space: 165, twoGap: 0.35, moveAfter: 0, moveMax: 0 },
   medium: { name: 'Medium', hearts: 3, mult: 2, gravity: 1000, flap: -290, maxFall: 400, speed0: 108, gearUp: 0.08,
             gap0: 120, gapMin: 94,  rampDist: 11000, space: 140, twoGap: 0.3, moveAfter: 120, moveMax: 26 },
-  hard:   { name: 'Hard',   hearts: 1, mult: 3, gravity: 1100, flap: -300, maxFall: 430, speed0: 115, gearUp: 0.1,
+  hard:   { name: 'Hard',   hearts: 2, mult: 3, gravity: 1100, flap: -300, maxFall: 430, speed0: 115, gearUp: 0.1,
             gap0: 108, gapMin: 80,  rampDist: 8000,  space: 125, twoGap: 0.2, moveAfter: 60, moveMax: 34 },
 };
 // gear counts the coin clouds passed. Each one makes the game, the scenery and the music faster,
@@ -92,7 +92,7 @@ function moveColumns(dt) {
   }
 }
 
-const COL_W = 32, MAX_HEARTS = 6;
+const COL_W = 32, MAX_HEARTS = 5;
 const BREATHER_EVERY = 9;   // every 9th column is swapped for open sky full of coins
 let state = 'menu', t = 0, scroll = 0;
 let speed = 115, speedMul = 1, dist = 0, bonus = 0, coinCount = 0, hearts = 3;
@@ -133,7 +133,7 @@ function coinSound() {
   tone(mtof(COIN_SCALE[i + 2] + key), 0.09, 'square', 0.06, null, 0.05);
 }
 
-// Hearts at the start of a game. Small has one fewer (but always at least one), large has one more.
+// Hearts at the start of a game, from 1 (small on Hard) to 5 (large on Easy). Small has one fewer, large has one more.
 const startHearts = () => Math.max(1, Math.min(MAX_HEARTS, D.hearts + lookSize().hearts));
 
 function reset() {
