@@ -9,14 +9,16 @@
 
 <!-- Bump ?v= on every file after a change, so browsers fetch the new files together
      instead of mixing cached old scripts with the new page. -->
-<link rel="stylesheet" href="css/style.css?v=14">
+<link rel="stylesheet" href="css/style.css?v=18">
 </head>
 <body>
 <div id="wrap">
   <div id="stage">
     <canvas id="game"></canvas>
-    <div id="topBtns">
+    <!-- Under the menu. Hidden on touch screens during a game, so taps to flap don't hit them -->
+    <div id="gameBtns">
       <button id="muteBtn">&#9835; Music on</button>
+      <button id="sfxBtn"></button>
       <button id="fsBtn">&#x26F6; Full screen</button>
     </div>
     <div id="toast" class="hidden"></div>
@@ -124,16 +126,16 @@
   <div id="rotate">Turn your phone sideways for a bigger game!</div>
 </div>
 
-<script src="js/core.js?v=14"></script>
-<script src="js/look.js?v=14"></script>
-<script src="js/face.js?v=14"></script>
-<script src="js/audio.js?v=14"></script>
-<script src="js/music.js?v=14"></script>
-<script src="js/game.js?v=14"></script>
-<script src="js/draw.js?v=14"></script>
-<script src="js/board.js?v=14"></script>
-<script src="js/profiles.js?v=14"></script>
-<script src="js/screens.js?v=14"></script>
-<script src="js/input.js?v=14"></script>
+<script src="js/core.js?v=18"></script>
+<script src="js/look.js?v=18"></script>
+<script src="js/face.js?v=18"></script>
+<script src="js/audio.js?v=18"></script>
+<script src="js/music.js?v=18"></script>
+<script src="js/game.js?v=18"></script>
+<script src="js/draw.js?v=18"></script>
+<script src="js/board.js?v=18"></script>
+<script src="js/profiles.js?v=18"></script>
+<script src="js/screens.js?v=18"></script>
+<script src="js/input.js?v=18"></script>
 </body>
 </html>

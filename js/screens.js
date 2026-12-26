@@ -8,6 +8,7 @@ let view = 'menu';   // which screen is showing (null while playing)
 function showScreen(name) {
   view = name;
   if (name !== 'custom') stopTryOn();
+  stage.classList.toggle('playing', name === null);
   // The start menu, customise and the leaderboard share one box: only its contents change
   const panes = { menu: 'home', custom: 'custom', board: 'board' };
   $('menu').classList.toggle('hidden', !(name in panes));

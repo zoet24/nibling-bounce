@@ -12,6 +12,7 @@ function press() {
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.code === 'KeyM' && !e.repeat) { setMusic(!musicOn); return; }
+  if (e.code === 'KeyS' && !e.repeat) { setSfx(!sfxOn); return; }
   // Escape goes back to the start screen from the other screens
   if (e.code === 'Escape' && (view === 'custom' || view === 'board')) { showScreen('menu'); return; }
   if (!['Space', 'ArrowUp', 'KeyW', 'Enter'].includes(e.code)) return;
@@ -113,7 +114,7 @@ document.querySelectorAll('#custom .tabs button').forEach(b => tap(b, () => setT
 tap($('takeBtn'), takePhoto);
 tap($('chooseBtn'), () => $('fileIn').click());
 tap($('recBtn'), record);
-tap($('hearBtn'), () => playShout(1));
+tap($('hearBtn'), previewShout);
 tap($('delBtn'), deletePlayer);
 tap($('custDone'), () => { if (!recording) showScreen('menu'); });
 
@@ -128,6 +129,7 @@ document.querySelectorAll('[data-bdiff]').forEach(b => tap(b, () => { boardLevel
 tap($('boardBack'), () => showScreen('menu'));
 tap($('resOk'), toMenu);
 tap(muteBtn, () => { ensureAudio(); setMusic(!musicOn); });
+tap($('sfxBtn'), () => { ensureAudio(); setSfx(!sfxOn); });
 
 // ---------- Full screen ----------
 // iPhones can't put a web page in full screen, so there the button explains the home-screen trick instead.

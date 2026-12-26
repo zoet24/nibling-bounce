@@ -27,7 +27,7 @@ function fit() {
   stage.style.width = W * s + 'px';
   stage.style.height = H * s + 'px';
   stage.style.fontSize = (H * s / 24) + 'px';
-  $('menu').style.left = menuCentre() / W * 100 + '%';
+  $('menu').style.left = $('gameBtns').style.left = menuCentre() / W * 100 + '%';
 }
 
 // The start menu box is about 252 game pixels wide. On narrow screens it slides right,

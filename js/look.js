@@ -14,7 +14,7 @@ let look = { ...LOOK_DEFAULT };
 //   reach: grabs coins from this far away, like a small magnet
 const SIZES = {
   small:  { label: 'Small',  scale: 0.8, speed: 1.1, hearts: -1, reach: 0,
-            desc: 'Fast and tiny, so you fit through gaps easily. One fewer heart.' },
+            desc: 'Fast and tiny, so you fit through gaps easily. One fewer heart, but always at least one.' },
   medium: { label: 'Medium', scale: 1,   speed: 1,   hearts: 0,  reach: 0,
             desc: 'A good all-rounder.' },
   large:  { label: 'Large',  scale: 1.2, speed: 0.9, hearts: 1,  reach: 45,

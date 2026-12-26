@@ -14,7 +14,7 @@ Each player on the start screen keeps their own name, face, shout, look, coins a
 
 | Size | What it does |
 |---|---|
-| Small | Fits through gaps more easily and flies a little faster, but has one less heart |
+| Small | Fits through gaps more easily and flies a little faster, but has one less heart (always at least one) |
 | Medium | A good all-rounder |
 | Large | Harder to squeeze through gaps, but slower, with one extra heart and a longer reach for coins |
 
@@ -35,13 +35,15 @@ The first item in each Style row is free. The rest cost coins, which players col
 
 Sizes, wings and wing colours are always free, because they change how you fly rather than how you look.
 
+The top left of the start screen shows the player's best score on the chosen level and how many hearts they'll start with. Both change as you switch player, level or size.
+
 ## Leaderboard
 
 The Leaderboard button shows the top 10 scores for each level, with the player's face and the size and wings they flew with. The All time tab shows the best 10 scores from all three levels together, each labelled with the level it was played on. Your own best score is highlighted on every tab, and if it's outside the top 10 it shows as an extra row at the bottom with your rank. After each game you see your score and where it landed. The leaderboard is kept on each device, so players compete with whoever else plays on the same phone, tablet or laptop.
 
 ## How to play
 
-- **Computer:** Space or the Up arrow flaps. M turns the music on or off, and F switches to full screen.
+- **Computer:** Space or the Up arrow flaps. M turns the music on or off, S does the same for sound effects and shouts, and F switches to full screen.
 - **Phone:** tap anywhere to flap. Turn the phone sideways for a bigger screen. The Controls button switches to Flick mode, where you flick the phone upwards to flap.
 - The game stretches to fill the width of any screen. The Full screen button hides the browser bars. iPhones don't allow full screen for web pages, so tap Share, then "Add to Home Screen", and open the game from there instead.
 
@@ -75,7 +77,7 @@ Your shout plays on the first flap and every fifth flap after that. Some power-u
 | Feather | Floaty gravity | High and floaty |
 | Anvil | Drops like a stone | Very deep and very slow |
 | Ghost | Fly through blocks for a few seconds | Spooky echo |
-| Heart | One extra heart, up to 5 | Normal |
+| Heart | One extra heart, up to 6 | Normal |
 
 With two voice-changing power-ups at once, the stronger one wins: chilli, then ghost, anvil, burger, broccoli, feather and ice cream.
 

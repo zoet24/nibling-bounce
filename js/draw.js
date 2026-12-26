@@ -279,17 +279,17 @@ function drawHero(h = hero, L = look) {
   ctx.restore();
 }
 
+// Best score and hearts, always in the top left corner: on the start screen and during a game.
+function drawCounter(count) {
+  text('BEST ' + String(best).padStart(5, '0'), 8, 14, 13, '#ffe27a', 'left');
+  for (let i = 0; i < count; i++) drawIcon('heart', 102 + i * 13, 14, 0.62);
+}
+
 function drawHud() {
   text('SCORE ' + String(score()).padStart(5, '0'), W - 8, 14, 13, '#ffffff', 'right');
   drawCoin(W - 70, 31);
   text('x ' + coinCount, W - 60, 31, 11, '#ffcc33', 'left');
-  text('BEST ' + String(best).padStart(5, '0'), 8, 14, 13, '#ffe27a', 'left');
-  // Hearts sit next to BEST, or under the coins on narrow screens where the top buttons would cover them
-  const heartsFit = 102 + hearts * 13 < W / 2 - 80;
-  for (let i = 0; i < hearts; i++) {
-    if (heartsFit) drawIcon('heart', 102 + i * 13, 14, 0.62);
-    else drawIcon('heart', W - 14 - i * 13, 47, 0.62);
-  }
+  drawCounter(hearts);
 
   // Active power-ups with a bar showing how long is left
   let x = 16;
@@ -339,8 +339,9 @@ function draw() {
     const cw = 20;
     const x0 = W / 2 - (title.length - 1) * cw / 2;
     [...title].forEach((ch, i) => {
-      text(ch, x0 + i * cw, 34 + Math.sin(t * 5 + i * 0.6) * 5, 32, i < 7 ? '#ffcc33' : '#5fe07a');
+      text(ch, x0 + i * cw, 42 + Math.sin(t * 5 + i * 0.6) * 4, 32, i < 7 ? '#ffcc33' : '#5fe07a');
     });
+    drawCounter(startHearts());   // changes as you pick a player, level or size
   } else {
     drawHud();
     for (const p of popups) {
@@ -356,7 +357,7 @@ function draw() {
     if (state === 'play' && flipped() && Math.floor(t * 4) % 2) text('UPSIDE DOWN!', W / 2, 44, 13, '#9fe4ff');
     if (state === 'play' && storm > 0) text('STORM ' + Math.ceil(storm), W / 2, flipped() ? 58 : 44, 11, '#c9d6ff');
     if (state === 'dead') {
-      text('OUCH!', W / 2, 62, 36, '#ff6b6b');
+      text('OUCH!', W / 2, 46, 36, '#ff6b6b');
     }
   }
 }

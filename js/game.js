@@ -92,7 +92,7 @@ function moveColumns(dt) {
   }
 }
 
-const COL_W = 32, MAX_HEARTS = 5;
+const COL_W = 32, MAX_HEARTS = 6;
 const BREATHER_EVERY = 9;   // every 9th column is swapped for open sky full of coins
 let state = 'menu', t = 0, scroll = 0;
 let speed = 115, speedMul = 1, dist = 0, bonus = 0, coinCount = 0, hearts = 3;
@@ -133,9 +133,12 @@ function coinSound() {
   tone(mtof(COIN_SCALE[i + 2] + key), 0.09, 'square', 0.06, null, 0.05);
 }
 
+// Hearts at the start of a game. Small has one fewer (but always at least one), large has one more.
+const startHearts = () => Math.max(1, Math.min(MAX_HEARTS, D.hearts + lookSize().hearts));
+
 function reset() {
   speed = D.speed0; baseSpeed = D.speed0; gear = 0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0;
-  hearts = Math.max(1, Math.min(MAX_HEARTS, D.hearts + lookSize().hearts));   // small: one fewer, large: one more
+  hearts = startHearts();
   spawnIn = 200; columns = []; coins = []; items = []; particles = []; popups = [];
   storm = 0; stormNext = STORM_EVERY; flash = 0;
   lastMilestone = 0; newBest = false; shake = 0; lastGapY = 120; colCount = 0; invuln = 0;
@@ -201,7 +204,7 @@ function thunder(vol) {
   f.type = 'lowpass'; f.frequency.setValueAtTime(900, now); f.frequency.exponentialRampToValueAtTime(120, now + 1.4);
   g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol, now + 0.05);
   g.gain.exponentialRampToValueAtTime(0.0001, now + 1.8);
-  s.connect(f); f.connect(g); g.connect(master);
+  s.connect(f); f.connect(g); g.connect(sfxGain);
   s.start(now); s.stop(now + 1.9);
 }
 

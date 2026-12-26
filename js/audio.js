@@ -2,7 +2,7 @@
 // Nibling Bounce. The files load in order and share one set of names. This one has sound effects, the recorded shout and the power-up voices.
 
 // ---------- Sound ----------
-let actx = null, master = null, analyser = null, shoutGain = null, musicGain = null, noiseBuf = null;
+let actx = null, master = null, analyser = null, shoutGain = null, musicGain = null, sfxGain = null, noiseBuf = null;
 let shout = null, shoutSrc = null, shoutUntil = 0, levelBuf = null;
 
 function ensureAudio() {
@@ -13,9 +13,12 @@ function ensureAudio() {
     master = actx.createGain();
     master.gain.value = 0.9;
     master.connect(actx.destination);
+    sfxGain = actx.createGain();   // everything except the music goes through here
+    sfxGain.gain.value = sfxOn ? 1 : 0;
+    sfxGain.connect(master);
     analyser = actx.createAnalyser();
     analyser.fftSize = 512;
-    analyser.connect(master);
+    analyser.connect(sfxGain);
     levelBuf = new Uint8Array(analyser.fftSize);
     shoutGain = actx.createGain();
     shoutGain.connect(analyser);
@@ -30,6 +33,20 @@ function ensureAudio() {
   return actx;
 }
 
+// Turns sound effects and shouts on or off. The music has its own button.
+let sfxOn = store.get('nibling-bounce-sfx') !== 'off';
+function setSfx(on) {
+  sfxOn = on;
+  store.set('nibling-bounce-sfx', on ? 'on' : 'off');
+  const b = $('sfxBtn');
+  b.innerHTML = on ? '&#9834; Sounds on' : '&#9834; Sounds off';
+  b.classList.toggle('off', !on);
+  if (!sfxGain) return;
+  sfxGain.gain.cancelScheduledValues(actx.currentTime);
+  sfxGain.gain.setValueAtTime(on ? 1 : 0, actx.currentTime);
+}
+setSfx(sfxOn);
+
 function tone(freq, dur, type = 'square', vol = 0.12, slideTo = null, delay = 0) {
   if (!ensureAudio()) return;
   const t0 = actx.currentTime + delay;
@@ -39,7 +56,7 @@ function tone(freq, dur, type = 'square', vol = 0.12, slideTo = null, delay = 0)
   if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
   g.gain.setValueAtTime(vol, t0);
   g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  o.connect(g); g.connect(master);
+  o.connect(g); g.connect(sfxGain);
   o.start(t0); o.stop(t0 + dur + 0.02);
 }
 
@@ -141,6 +158,15 @@ function playShout(vol = 1) {
   shoutUntil = now + len / v.rate + (v.echo ? 0.5 : 0);
 }
 
+// Plays the shout while customising. It's heard even with sounds off, as the player asked to hear it.
+function previewShout() {
+  playShout(1);
+  if (sfxOn || !sfxGain) return;
+  sfxGain.gain.cancelScheduledValues(actx.currentTime);
+  sfxGain.gain.setValueAtTime(1, actx.currentTime);
+  sfxGain.gain.setValueAtTime(0, shoutUntil + 0.1);
+}
+
 // How loud the shout is right now, 0 to 1. The head opens wider for louder bits.
 function shoutLevel() {
   if (!actx || actx.currentTime > shoutUntil) return 0;
@@ -215,7 +241,7 @@ async function record() {
       const cleaned = tidy(await decode(ab));
       if (!cleaned) { say("I didn't hear anything. Try shouting louder!"); return; }
       shout = cleaned;
-      playShout();
+      previewShout();
       hearBtn.disabled = false;
       say('Got it! You shout that when you flap.');
       saveSound('shout', cleaned);
