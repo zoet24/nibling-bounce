@@ -14,14 +14,11 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyM' && !e.repeat) { setMusic(!musicOn); return; }
   // Escape goes back to the start screen from the other screens
   if (e.code === 'Escape' && (view === 'custom' || view === 'board')) { showScreen('menu'); return; }
-  const up = ['Space', 'ArrowUp', 'KeyW', 'Enter'].includes(e.code);
-  const down = ['ArrowDown', 'KeyS'].includes(e.code);
-  if (!up && !down) return;
+  if (!['Space', 'ArrowUp', 'KeyW', 'Enter'].includes(e.code)) return;
   if (e.target.tagName === 'BUTTON' && (e.code === 'Space' || e.code === 'Enter')) return;
   if (e.target.tagName === 'INPUT') return;
   e.preventDefault();
   if (e.repeat) return;   // holding a key down doesn't count: tap it!
-  if (down) { if (state === 'play') dive(); return; }
   if (state === 'menu') { if (menuT > 0.8 && view === 'menu') start(); } else press();
 });
 

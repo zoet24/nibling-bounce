@@ -220,11 +220,6 @@ function flap(vol) {
   }
 }
 
-function dive() {
-  hero.vy = 330 * (flipped() ? -1 : 1);
-  hero.squishV -= 6;
-}
-
 function burst(x, y, colours, n, power = 260) {
   for (let i = 0; i < n; i++) {
     particles.push({ x, y, vx: (Math.random() - .5) * power, vy: -Math.random() * power,
