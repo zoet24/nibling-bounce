@@ -285,11 +285,68 @@ function drawCounter(count) {
   for (let i = 0; i < count; i++) drawIcon('heart', 102 + i * 13, 14, 0.62);
 }
 
+// A speedometer on the sand in the bottom left corner. The mph is made up, but it's half the game's real speed.
+const DIAL_MAX = 120, DIAL_ZONES = [[0, 60, '#5fe07a'], [60, 90, '#ffcc33'], [90, 120, '#ff5a5a']];
+const DIAL_X = 30, DIAL_Y = 264, DIAL_SIZE = 0.75;
+const SHAKE_FROM = 65, SHAKE_FULL = 150;   // mph where the dial starts to shake, and where it shakes the most
+let smoke = [], smokeT = 0;
+
+// A chilli makes the dial smoke. Eating more of them makes more smoke.
+function updateSmoke(dt) {
+  for (const p of smoke) { p.x += p.vx * dt; p.y += p.vy * dt; p.s += 7 * dt; p.life -= dt; }
+  smoke = smoke.filter(p => p.life > 0);
+  if (state !== 'play' || !(fx.chilli > 0)) return;
+  smokeT -= dt;
+  if (smokeT > 0) return;
+  smokeT = 0.09 / n('chilli');
+  smoke.push({ x: DIAL_X + (Math.random() - 0.5) * 30, y: DIAL_Y - 12, vx: -4 - Math.random() * 10, vy: -26 - Math.random() * 16,
+    s: 3 + Math.random() * 2, life: 1.1, c: Math.random() < 0.5 ? '#6e6e7c' : '#a4a4b0' });
+}
+
+function drawSpeedo() {
+  for (const p of smoke) {
+    ctx.globalAlpha = Math.min(0.75, p.life);
+    ell(p.x, p.y, p.s, p.s, p.c);
+  }
+  ctx.globalAlpha = 1;
+  const x = 0, y = 0, r = 29, real = dialSpeed / 2, red = real >= 90;
+  ctx.save();
+  ctx.translate(DIAL_X, DIAL_Y); ctx.scale(DIAL_SIZE, DIAL_SIZE);
+  if (real > SHAKE_FROM) {
+    const k = 0.25 + 0.75 * Math.min(1, (real - SHAKE_FROM) / (SHAKE_FULL - SHAKE_FROM));
+    ctx.translate((Math.random() - 0.5) * 7 * k, (Math.random() - 0.5) * 5 * k);
+    ctx.rotate((Math.random() - 0.5) * 0.16 * k);
+  }
+  // It never sits quite still, unless you've stopped
+  const mph = Math.max(0, real + (Math.sin(t * 3.1) * 0.8 + Math.sin(t * 7.3) * 0.5) * Math.min(1, real / 20));
+  const angle = v => Math.PI * (1 + Math.min(1, v / DIAL_MAX));
+  ctx.beginPath(); ctx.arc(x, y, r, Math.PI, 0); ctx.lineTo(x + r, y + 4); ctx.lineTo(x - r, y + 4); ctx.closePath();
+  ctx.fillStyle = '#1b1b2f'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+  ctx.lineWidth = 4;
+  for (const [a, b, col] of DIAL_ZONES) {
+    ctx.beginPath(); ctx.arc(x, y, r - 4, angle(a), angle(b)); ctx.strokeStyle = col; ctx.stroke();
+  }
+  ctx.lineWidth = 1; ctx.strokeStyle = '#ffffff';
+  for (let v = 0; v <= DIAL_MAX; v += 20) {
+    const c = Math.cos(angle(v)), s = Math.sin(angle(v));
+    ctx.beginPath(); ctx.moveTo(x + c * (r - 9), y + s * (r - 9)); ctx.lineTo(x + c * (r - 6), y + s * (r - 6)); ctx.stroke();
+  }
+  // In the red the needle rattles
+  const a = angle(mph) + (red ? Math.sin(t * 47) * 0.05 - 0.05 : 0);
+  ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * (r - 7), y + Math.sin(a) * (r - 7)); ctx.stroke();
+  ell(x, y, 3, 3, '#ff5a5a', OUT);
+  text(String(Math.round(mph)), x + r + 6, y - 14, 17, red ? '#ff6b6b' : '#ffffff', 'left');
+  text('mph', x + r + 6, y - 1, 10, '#ffe27a', 'left');
+  ctx.restore();
+}
+
 function drawHud() {
   text('SCORE ' + String(score()).padStart(5, '0'), W - 8, 14, 13, '#ffffff', 'right');
   drawCoin(W - 70, 31);
   text('x ' + coinCount, W - 60, 31, 11, '#ffcc33', 'left');
   drawCounter(hearts);
+  drawSpeedo();
 
   // Active power-ups with a bar showing how long is left
   let x = 16;
@@ -342,6 +399,7 @@ function draw() {
       text(ch, x0 + i * cw, 42 + Math.sin(t * 5 + i * 0.6) * 4, 32, i < 7 ? '#ffcc33' : '#5fe07a');
     });
     drawCounter(startHearts());   // changes as you pick a player, level or size
+    drawSpeedo();
   } else {
     drawHud();
     for (const p of popups) {

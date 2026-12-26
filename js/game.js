@@ -136,12 +136,19 @@ function coinSound() {
 // Hearts at the start of a game, from 1 (small on Hard) to 5 (large on Easy). Small has one fewer, large has one more.
 const startHearts = () => Math.max(1, Math.min(MAX_HEARTS, D.hearts + lookSize().hearts));
 
+// Small bodies are quick, big ones and big wings are slower
+const lookSpeed = () => lookSize().speed * lookWings().speed;
+const startSpeed = () => D.speed0 * lookSpeed();
+// The speed on the speedometer. It follows the real one smoothly, and drops to nothing after a crash.
+let dialSpeed = 0;
+
 function reset() {
-  speed = D.speed0; baseSpeed = D.speed0; gear = 0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0;
+  speed = baseSpeed = startSpeed(); gear = 0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0;
   hearts = startHearts();
   spawnIn = 200; columns = []; coins = []; items = []; particles = []; popups = [];
   storm = 0; stormNext = STORM_EVERY; flash = 0;
   lastMilestone = 0; newBest = false; shake = 0; lastGapY = 120; colCount = 0; invuln = 0;
+  smoke = [];
   coinRun = 0; lastCoinDist = -COIN_BREAK * 2;
   clearFx();
   playT = CLOCK_START; movingYet = false;
@@ -465,23 +472,25 @@ function update(dt) {
   for (const k of Object.keys(fx)) if (typeof fx[k] === 'number') fx[k] = Math.max(0, fx[k] - dt);
   invuln = Math.max(0, invuln - dt);
   updateChilliShout(dt);
+  updateSmoke(dt);
   updateStorm(dt);
   const sizeWant = pick('burger', [1, 1.45, 1.7, 1.9]) * pick('broccoli', [1, 0.62, 0.48, 0.38]) * lookSize().scale;
   const speedWant = pick('burger', [1, 0.72, 0.62, 0.55]) * pick('broccoli', [1, 1.35, 1.55, 1.75]) * pick('chilli', [1, 1.6, 1.85, 2.1]);
   hero.size += (sizeWant - hero.size) * Math.min(1, dt * 6);
   speedMul += (speedWant - speedMul) * Math.min(1, dt * 3);
   const r = R * hero.size;
+  const dialWant = state === 'menu' ? startSpeed() : state === 'dead' ? 0 : speed;
+  dialSpeed += (dialWant - dialSpeed) * Math.min(1, dt * 5);
 
   if (state === 'play' || state === 'ready') {
-    const lookSpeed = lookSize().speed * lookWings().speed;   // small bodies are quick, big ones and big wings are slower
-    baseSpeed += (D.speed0 * gearFactor() * lookSpeed - baseSpeed) * Math.min(1, dt * 1.5);   // ease into each new gear
+    baseSpeed += (startSpeed() * gearFactor() - baseSpeed) * Math.min(1, dt * 1.5);   // ease into each new gear
     speed = baseSpeed * speedMul;
     scroll += speed * dt;
   } else if (state === 'menu') {
-    scroll += 60 * dt;
+    scroll += dialSpeed * dt;   // the scenery shows how fast you'll start
     menuT += dt;
     hero.x = menuHeroX();
-    emitTrail(dt, hero.x, hero.y, R * hero.size, 60);
+    emitTrail(dt, hero.x, hero.y, R * hero.size, dialSpeed);
   }
 
   if (state === 'menu' || state === 'ready') {

@@ -35,7 +35,7 @@ The first item in each Style row is free. The rest cost coins, which players col
 
 Sizes, wings and wing colours are always free, because they change how you fly rather than how you look.
 
-The top left of the start screen shows the player's best score on the chosen level and how many hearts they'll start with. Both change as you switch player, level or size.
+The top left of the start screen shows the player's best score on the chosen level and how many hearts they'll start with. Both change as you switch player, level or size. The speedometer in the bottom left corner shows how fast you'll start, and the scenery moves at that speed. During a game it follows your real speed, shaking when you go really fast and smoking when you eat a chilli.
 
 ## Leaderboard
 
