@@ -16,7 +16,7 @@ const POWERS = {
   heart:    { weight: 6,  time: 0, say: '+1 HEART!',     col: '#ff6b8a' },
 };
 // Eating the same thing again while it's still working stacks it, up to 3 times:
-// two burgers make you extra big, three make you huge. Ice cream and ghost last longer instead.
+// two burgers make you extra big, three make you huge. Each ice cream flips you over again, and ghost lasts longer instead.
 const MAX_STACK = 3;
 const STACK_SAY = {
   burger:   ['BIG & SLOW!', 'BIGGER & SLOWER!', 'MEGA HUGE!'],
@@ -25,22 +25,26 @@ const STACK_SAY = {
   feather:  ['FLOATY!', 'FLOATIER!', 'SUPER FLOATY!'],
   anvil:    ['HEAVY!', 'HEAVIER!', 'MEGA HEAVY!'],
   magnet:   ['COIN MAGNET!', 'SUPER MAGNET!', 'MEGA MAGNET!'],
-  icecream: ['BRAIN FREEZE! FLIPPED!', 'DOUBLE BRAIN FREEZE!', 'MEGA BRAIN FREEZE!'],
+  icecream: ['BRAIN FREEZE! FLIPPED!', 'DOUBLE FREEZE! RIGHT WAY UP!', 'TRIPLE FREEZE! FLIPPED!'],
   ghost:    ['GHOST MODE!', 'MORE GHOST!', 'SUPER GHOST!'],
   shield:   ['SHIELD!', 'DOUBLE SHIELD!', 'TRIPLE SHIELD!'],
 };
-const EXTENDS = { icecream: true, ghost: true };
+const EXTENDS = { ghost: true };
 let stacks = {};
 // Each one you eat has its own timer, so a stack wears off one at a time. Seconds left, soonest to run out first.
-// Shields have no timer, and ice cream and ghost just last longer.
-const noLayers = () => ({ burger: [], broccoli: [], magnet: [], chilli: [], feather: [], anvil: [] });
+// Shields have no timer, and ghost just lasts longer.
+const noLayers = () => ({ burger: [], broccoli: [], magnet: [], chilli: [], feather: [], anvil: [], icecream: [] });
 let layers = noLayers();
 function updateLayers(dt) {
+  const iced = layers.icecream.length;
   for (const k in layers) {
     layers[k] = layers[k].map(s => s - dt).filter(s => s > 0);
     stacks[k] = layers[k].length;
     fx[k] = layers[k][stacks[k] - 1] || 0;
   }
+  // An ice cream running out while another still works flips you over again, so say so
+  const left = layers.icecream.length;
+  if (state === 'play' && left && left < iced) popup(flipped() ? 'FLIPPED AGAIN!' : 'RIGHT WAY UP!', POWERS.icecream.col, 14);
 }
 // How many of a power-up are working right now (0 when it has run out)
 const n = k => k === 'shield' ? (stacks.shield || 0) : fx[k] > 0 ? (stacks[k] || 1) : 0;
@@ -211,7 +215,7 @@ function toMenu() {
 // On the start screen the character hovers in the space left of the centred menu
 const menuHeroX = () => Math.max(50, (menuCentre() - menuHalf) / 2);
 
-const flipped = () => fx.icecream > 0;
+const flipped = () => n('icecream') % 2 === 1;   // a second ice cream turns you the right way up, a third flips you again
 
 // ---------- Storm ----------
 // The first storm comes 30 to 45 seconds into a game, and the rest after a random calm spell (shorter on harder levels).
