@@ -1,6 +1,7 @@
 'use strict';
 // Nibling Bounce. The files load in order and share one set of names. This one has the rewards for reaching the top of a
 // leaderboard: coins, and a costume for as long as you're top of Today or All time. The online service decides who has won.
+// It also has the daily streak: a few coins for coming back day after day. That only needs this device.
 
 const PRIZES = {
   easy:   { coins: 100, text: 'Top of Easy!' },
@@ -18,12 +19,56 @@ const PRIZE_TEST = prizeTest.length > 0;
 // Whether a player is top of Today or All time, as far as this device knows. Today runs out at midnight, even offline.
 const isTop = (board, p = profile) => PRIZE_TEST || !!p && !!p.top && (board === 'today' ? p.top.today === ukDay(Date.now()) : !!p.top.all);
 
+// ---------- The daily streak ----------
+// Each player has their own. The first day starts it, then every day in a row after that pays a few coins. Days change at UK midnight.
+const STREAK_MIN = 5, STREAK_MAX = 25;
+const dayBefore = day => new Date(Date.parse(day + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+// The streak after being here on a day, or null if that day already counts. A clock that has gone backwards changes nothing.
+function nextStreak(old, day) {
+  if (old && old.day >= day) return null;
+  return { day, days: old && old.day === dayBefore(day) ? old.days + 1 : 1 };
+}
+// For testing: http://localhost:8765/?streak=3 pretends it's the third day in a row. No coins are really added.
+let streakTest = location.hostname === 'localhost' ? +new URLSearchParams(location.search).get('streak') || 0 : 0;
+function checkStreak() {
+  const p = profile;
+  if (!p) return;
+  const coins = STREAK_MIN + Math.floor(Math.random() * (STREAK_MAX - STREAK_MIN + 1));
+  const next = nextStreak(p.streak, ukDay(Date.now()));
+  if (next) {
+    p.streak = next;
+    if (next.days > 1) {
+      p.coins = (p.coins || 0) + coins;
+      p.news = [...(p.news || []), 'streak:' + next.days + ':' + coins];
+    }
+    saveProfile(p);
+    if (view === 'custom' && !buying) refreshCustom();
+  }
+  if (streakTest > 1) p.news = [...(p.news || []), 'streak:' + streakTest + ':' + coins];
+  streakTest = 0;
+}
+// Phones often keep the page open in the background, so coming back to it on a new day counts as opening it again.
+// The message waits for the first tap there too.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || state !== 'menu' || !profile || !nextStreak(profile.streak, ukDay(Date.now()))) return;
+  awake = false;
+  checkPrizes();
+});
+
+// The coins and words for a piece of news, or null if it's not about coins
+function prizeOf(news) {
+  const [kind, days, coins] = news.split(':');
+  return kind === 'streak' ? { coins: +coins, text: days + ' days in a row!' } : PRIZES[kind] || null;
+}
+
+// ---------- Leaderboard rewards ----------
 // Asks the service what the player has won and whether they're still top. Coins go in straight away, and prizeSeen
 // remembers which rewards have been paid, so none is ever paid twice. The news waits until they're not mid-game.
 let prizesChecked = 0;
 async function checkPrizes() {
   const p = profile;
   prizesChecked = Date.now();
+  checkStreak();
   if (p && p.onlineKey && ONLINE_URL && await syncOnline()) {
     let r = null;
     try { r = await postOnline('/prizes', { key: p.onlineKey, after: p.prizeSeen || 0 }); } catch (e) {}
@@ -65,7 +110,7 @@ function wakeUp() {
 addEventListener('click', wakeUp, true);
 addEventListener('keydown', wakeUp, true);
 // Coins that have been won but not yet counted into the purse on screen
-const uncounted = () => owed + ((profile && profile.news) || []).reduce((sum, k) => sum + (PRIZES[k] ? PRIZES[k].coins : 0), 0);
+const uncounted = () => owed + ((profile && profile.news) || []).reduce((sum, k) => sum + (prizeOf(k) ? prizeOf(k).coins : 0), 0);
 
 // Closes the box, shrinking it away unless it has to go at once
 const LEAVE_TIME = 350;   // milliseconds, the same as the animation in style.css
@@ -74,7 +119,7 @@ function closePrize(now = calm()) {
   clearTimeout(prizeTimer);
   if (box.classList.contains('hidden')) return;
   box.classList.toggle('leaving', !now);
-  if (now) box.classList.add('hidden');
+  if (now) { box.classList.add('hidden'); setTimeout(tellNews); }   // there may be more to say
   else prizeTimer = setTimeout(() => closePrize(true), LEAVE_TIME);
 }
 
@@ -83,8 +128,9 @@ function tellNews() {
   const gone = dropCostume(), news = profile.news || [];
   if (gone) { profile.news = [...news, 'lost-' + gone]; saveProfile(); tellNews(); return; }
   if (!awake || !news.length) return;
-  const lines = [], coins = news.filter(k => PRIZES[k]);
-  for (const k of coins) lines.push(['+' + PRIZES[k].coins + ' coins', PRIZES[k].text]);
+  if (!$('prize').classList.contains('hidden')) return;   // let them finish reading first
+  const lines = [], coins = news.map(prizeOf).filter(Boolean);
+  for (const c of coins) lines.push(['+' + c.coins + ' coins', c.text]);
   const unlocked = ['dragon', 'unicorn'].filter(k => news.includes(k) && isTop(COSTUMES[k].top)).map(k => COSTUMES[k].label);
   if (unlocked.length) lines.push([unlocked.join(' & '), 'Unlocked in Style!']);
   for (const k of ['dragon', 'unicorn']) if (news.includes('lost-' + k) && !isTop(COSTUMES[k].top)) lines.push([COSTUMES[k].label + ' lost', k === 'dragon' ? 'Someone beat your score. Win it back!' : 'Be top of Today to win it back!']);
@@ -101,7 +147,7 @@ function tellNews() {
   box.classList.remove('hidden', 'leaving');
   clearTimeout(prizeTimer);
   prizeTimer = setTimeout(closePrize, lines.length * READ_TIME);
-  owed += coins.reduce((sum, k) => sum + PRIZES[k].coins, 0);
+  owed += coins.reduce((sum, c) => sum + c.coins, 0);
   if (coins.length) { kerching(); startCount(); }
 }
 $('prize').addEventListener('click', () => closePrize());
@@ -112,7 +158,7 @@ const COUNT_WAIT = 0.5, COUNT_GAP = 0.11;   // seconds before the first ding, an
 let countLeft = 0, countDone = 0, countIn = 0;
 function startCount() {
   if (owed <= 0) return;
-  countLeft = Math.max(8, Math.min(16, Math.round(owed / 50) + 6));
+  countLeft = Math.min(owed, Math.max(8, Math.min(16, Math.round(owed / 50) + 6)));   // at least a coin for each ding
   countDone = 0; countIn = COUNT_WAIT;
 }
 function countOwed(dt) {

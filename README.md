@@ -73,6 +73,10 @@ The message stays up for 2 seconds for each thing it has to say, and tapping it 
 
 When you lose first place you go back to what you wore before. Without a connection, rewards wait until the game can reach the leaderboard. To see the rewards without winning, open http://localhost:8765/?prize=hard,all on your own computer. It doesn't add any real coins.
 
+### Daily streak
+
+Coming back on consecutive days wins a random 5 to 25 coins each day. The first day starts the streak, and the coins start on the second. Missing a day starts it again. Each player has their own streak, which counts when they're picked on the start screen. Days change at UK midnight, and it works without a connection. To see the message, open http://localhost:8765/?streak=3 on your own computer. It doesn't add any real coins.
+
 There are no accounts. A player lives on one device, so playing on another device means starting a new player.
 
 ## How to play
@@ -140,7 +144,7 @@ An umbrella from the Extras tab halves the push for one game. You can carry one 
 
 ## Privacy
 
-Each player's name, small round photo and scores (with the level, date, size, wings and outfit) go on the online leaderboard, where anyone who opens the game can see them. The service also keeps a list of the rewards each player has won. Everything else stays in the browser on that device: the full-size photo, recordings, coins and items.
+Each player's name, small round photo and scores (with the level, date, size, wings and outfit) go on the online leaderboard, where anyone who opens the game can see them. The service also keeps a list of the rewards each player has won. Everything else stays in the browser on that device: the full-size photo, recordings, coins, items and daily streak.
 
 Deleting a player in Customise also removes their name, photo, scores and rewards from the online leaderboard. Clearing the browser's site data deletes the players on that device but not their online scores, and the game can't remove those afterwards.
 
