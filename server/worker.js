@@ -8,11 +8,13 @@
 //   /delete  { key }                removes a player and all their scores
 //   /board   { key, level, id }     the top 10, plus where you rank (or where the score with that id does)
 //            level can also be all, or today, which starts at midnight in the UK
+//   /rivals  { key, level }         every score on a level and each other player's best, to race against during a game
 //   /prizes  { key, after }         the rewards won since number after, and whether you're top of Today and All time now
 // key is a secret made on the player's device. Whoever has it can change that player, so it's never sent back.
 
 const ORIGINS = ['https://zoet24.github.io', 'http://localhost:8765'];
 const LEVELS = ['easy', 'medium', 'hard'], KIT = ['small', 'medium', 'large'];
+const MAX_RIVALS = 100, MAX_RACE = 1000;   // the most players and scores sent for a race
 const TOP = 10, MAX_BODY = 40000, MAX_THUMB = 8000, MAX_SCORES = 20;
 // The most points a game could really earn. The best test bot managed about 550 a second.
 const MAX_PER_SEC = 1200, MAX_SCORE = 1000000;
@@ -140,6 +142,20 @@ const actions = {
     return { rows, me };
   },
 
+  async '/rivals'(db, b) {
+    check(LEVELS.includes(b.level), 'level');
+    const pid = b.key ? await pidOf(b.key) : '';
+    const [all, count, others, top] = await db.batch([
+      db.prepare('SELECT score FROM scores WHERE level = ? ORDER BY score DESC LIMIT ' + MAX_RACE).bind(b.level),
+      db.prepare('SELECT COUNT(*) AS n FROM scores WHERE level = ?').bind(b.level),
+      db.prepare('SELECT p.name, p.thumb, MAX(s.score) AS score FROM scores s JOIN players p ON p.pid = s.pid WHERE s.level = ? AND s.pid <> ? GROUP BY s.pid ORDER BY score DESC LIMIT ' + MAX_RIVALS).bind(b.level, pid),
+      db.prepare('SELECT s.pid, s.score, s.level, p.name, p.thumb FROM scores s JOIN players p ON p.pid = s.pid ORDER BY s.score DESC, s.date LIMIT 1'),
+    ]);
+    const c = top.results[0];
+    return { scores: all.results.map(r => r.score), total: count.results[0].n, rivals: others.results,
+      champ: c ? { name: c.name, thumb: c.thumb, score: c.score, level: c.level, me: c.pid === pid } : null };
+  },
+
   async '/prizes'(db, b) {
     const pid = await pidOf(b.key), now = Date.now();
     const after = Number.isInteger(b.after) && b.after > 0 ? b.after : 0;
@@ -170,7 +186,7 @@ export default {
     // Counts requests by address to stop floods. The address isn't saved.
     const who = { key: req.headers.get('CF-Connecting-IP') || 'local' };
     if (!(await env.LIMIT.limit(who)).success) return reply(429, { error: 'slow down' });
-    if (!['/board', '/prizes'].includes(pathname) && !(await env.WRITES.limit(who)).success) return reply(429, { error: 'slow down' });
+    if (!['/board', '/rivals', '/prizes'].includes(pathname) && !(await env.WRITES.limit(who)).success) return reply(429, { error: 'slow down' });
     if (+req.headers.get('Content-Length') > MAX_BODY) return reply(413, { error: 'too big' });
     try {
       const text = await req.text();

@@ -4,11 +4,11 @@
 // It also has the daily streak: a few coins for coming back day after day. That only needs this device.
 
 const PRIZES = {
-  easy:   { coins: 100, text: 'Top of Easy!' },
-  medium: { coins: 200, text: 'Top of Medium!' },
-  hard:   { coins: 300, text: 'Top of Hard!' },
-  all:    { coins: 500, text: 'All time champion!' },
-  today:  { coins: 250, text: 'You won the day!' },
+  easy:   { coins: 100, text: 'Top of Easy' },
+  medium: { coins: 200, text: 'Top of Medium' },
+  hard:   { coins: 300, text: 'Top of Hard' },
+  all:    { coins: 500, text: 'All time best' },
+  today:  { coins: 250, text: 'You won the day' },
 };
 
 // For testing: http://localhost:8765/?prize=hard,all pretends to win those boards, and unlocks both costumes.
@@ -57,8 +57,9 @@ document.addEventListener('visibilitychange', () => {
 
 // The coins and words for a piece of news, or null if it's not about coins
 function prizeOf(news) {
-  const [kind, days, coins] = news.split(':');
-  return kind === 'streak' ? { coins: +coins, text: days + ' days in a row!' } : PRIZES[kind] || null;
+  const [kind, num, coins] = news.split(':');   // streak:days:coins, or a leaderboard and how much you won by, if that's known
+  if (kind === 'streak') return { coins: +coins, text: num + ' days in a row!' };
+  return PRIZES[kind] ? { coins: PRIZES[kind].coins, text: PRIZES[kind].text + (num ? ' by ' + num : '') + '!' } : null;
 }
 
 // ---------- Leaderboard rewards ----------
@@ -77,7 +78,8 @@ async function checkPrizes() {
       if (r.prizes.length) p.prizeSeen = Math.max(p.prizeSeen || 0, ...r.prizes.map(x => x.n));
       p.top = { today: r.top.today ? ukDay(Date.now()) : '', all: r.top.all };
       p.coins = (p.coins || 0) + fresh.reduce((sum, x) => sum + PRIZES[x.kind].coins, 0);
-      p.news = [...(p.news || []), ...fresh.map(x => x.kind)];
+      p.news = [...(p.news || []), ...fresh.map(x => x.kind + (wonBy[x.kind] ? ':' + wonBy[x.kind] : ''))];
+      wonBy = {};
       if (p.top.all && !before.all) p.news.push('dragon');
       if (p.top.today && p.top.today !== before.today) p.news.push('unicorn');
       saveProfile(p);
@@ -85,7 +87,7 @@ async function checkPrizes() {
     }
   }
   if (prizeTest.length && profile) {
-    profile.news = [...(profile.news || []), ...prizeTest, 'dragon', 'unicorn'];
+    profile.news = [...(profile.news || []), ...prizeTest.map(k => k === 'today' ? k : k + ':536'), 'dragon', 'unicorn'];
     prizeTest = [];
   }
   tellNews();
@@ -97,7 +99,7 @@ window.addEventListener('online', checkPrizes);
 // ---------- Telling the player ----------
 let owed = 0;   // coins still to be counted into the purse on screen
 let prizeTimer = 0;
-const READ_TIME = 2000;   // milliseconds the box stays up for each message in it
+const READ_TIME = 5000, READ_MORE = 3000;   // milliseconds the box stays up for one message, and for each extra one
 const canTell = () => !!profile && (state === 'menu' || view === 'results');
 // Browsers stay silent until the first tap or key press. The news waits for that too, so it arrives with the music and its own sound.
 // If that first tap starts a game, it waits until the game is over.
@@ -146,7 +148,7 @@ function tellNews() {
   }
   box.classList.remove('hidden', 'leaving');
   clearTimeout(prizeTimer);
-  prizeTimer = setTimeout(closePrize, lines.length * READ_TIME);
+  prizeTimer = setTimeout(closePrize, READ_TIME + (lines.length - 1) * READ_MORE);
   owed += coins.reduce((sum, c) => sum + c.coins, 0);
   if (coins.length) { kerching(); startCount(); }
 }

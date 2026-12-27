@@ -72,8 +72,10 @@ async function selectProfile(p) {
   renderPlayers();
   refreshCustom();
   closePrize(true);
+  wonBy = {};
   owed = countLeft = 0;
   checkPrizes();
+  loadRivals();
 }
 
 async function addPlayer() {
@@ -133,6 +135,8 @@ function gameOver(sc, coinsGot, isBest) {
   lastResult.id = entry.id;
   lastResult.rank = addScore(level, entry);
   queueScore(profile, entry, level, playT);
+  rivalsOutOfDate();
+  noteLead(sc);
   saveProfile();
   lastResult.online = onlineBoard(level, entry.id);   // sends the score, then finds where it came
   lastResult.online.then(checkPrizes);

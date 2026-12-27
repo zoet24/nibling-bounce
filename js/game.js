@@ -200,6 +200,7 @@ function setDiff(k) {
   diff = k; D = DIFFS[k];
   store.set('nibling-bounce-diff', k);
   best = playerBest();
+  loadRivals();
   document.querySelectorAll('[data-diff]').forEach(b => setOn(b, b.dataset.diff === k));
   reset();
 }
@@ -210,6 +211,8 @@ function start() {
   showScreen(null);
   reset();
   state = 'ready';
+  startRace();
+  loadRivals();   // if they weren't ready yet, they can still arrive before the first flap
   startMusic();
 }
 
@@ -220,6 +223,7 @@ function toMenu() {
   showScreen('menu');
   reset();
   state = 'menu'; menuT = 0;
+  loadRivals();
   if (actx) startMusic();
 }
 // On the start screen the character hovers in the space left of the centred menu
@@ -713,6 +717,7 @@ function update(dt) {
     items = items.filter(it => !it.taken && it.x > -20);
 
     if (state === 'play') {
+      updateRace(dt);
       const m = Math.floor(score() / 100);
       if (m > lastMilestone) {
         lastMilestone = m;

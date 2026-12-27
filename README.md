@@ -38,7 +38,7 @@ Extra hearts and shields cost 100 coins for the first, 200 for the second and 30
 
 Sizes, wings and wing colours are always free, because they change how you fly rather than how you look.
 
-The top left of the start screen shows the player's coins to spend and how many hearts they'll start with, and the top right shows their best score on the chosen level. They change as you switch player, level or size, and they stay in the same places during a game, with your score under the best. The music plays on the start screen too, after your first tap or key press. The speedometer in the bottom left corner shows how fast you'll start, and the scenery moves at that speed. It starts between 15 and 30 mph, depending on the level, size and wings. During a game it follows your real speed, building slowly at first, shaking when you go really fast and smoking when you eat a chilli.
+The top left of the start screen shows the player's coins to spend and how many hearts they'll start with, and the top right shows their best score on the chosen level. They change as you switch player, level or size, and the coins and hearts stay in the same place during a game. The best score makes way for the race. The music plays on the start screen too, after your first tap or key press. The speedometer in the bottom left corner shows how fast you'll start, and the scenery moves at that speed. It starts between 15 and 30 mph, depending on the level, size and wings. During a game it follows your real speed, building slowly at first, shaking when you go really fast and smoking when you eat a chilli.
 
 ## Accessibility
 
@@ -49,6 +49,12 @@ The top left of the start screen shows the player's coins to spend and how many 
 ## Leaderboard
 
 The Leaderboard button shows the top 10 scores for each level, from everyone who plays, with each player's name, the size and wings they flew with, and a small picture of them in the outfit they wore for that score. Scores from before outfits were saved just show the face. The Today tab shows the best 10 scores since midnight, and the All time tab shows the best 10 scores ever. Both cover all three levels together, with each score labelled with the level it was played on. Your own best score is highlighted on every tab, and if it's outside the top 10 it shows as an extra row at the bottom with your rank. After each game you see your score and where it landed. A day starts at midnight in the UK, wherever you're playing. Without a connection it shows the scores from that device instead, and new scores are sent next time there's a connection.
+
+### The race
+
+During a game the top right shows a small moving leaderboard: your place and score on the level you're playing, and the next person to beat above you. Everyone who has played that level is in it once, at their best score, and so is your own best. When you overtake someone you climb past them and the next one comes in. Once you're top of the level, the All time champion is the last one to catch.
+
+Your place counts every score, like the Leaderboard screen does, so it can jump by more than one when you pass somebody. The scores are fetched before you take off, so they don't change during a game. Without a connection you race the scores saved on that device.
 
 ### Rewards
 
@@ -69,7 +75,7 @@ Being top also unlocks a costume in the Prize row of the Style tab. Anyone can t
 - **Unicorn:** for whoever is top of Today, until someone beats them or the day ends.
 - **Dragon:** for whoever is top of All time, until someone beats them.
 
-The message stays up for 2 seconds for each thing it has to say, and tapping it closes it sooner. It never shows during a game. When you've just opened the page it waits for your first tap or key press, because browsers don't allow sound before that.
+After a win the message also says how many points you won by. It stays up for 5 seconds, plus 3 for each extra thing it has to say, and tapping it closes it sooner. It never shows during a game. When you've just opened the page it waits for your first tap or key press, because browsers don't allow sound before that.
 
 When you lose first place you go back to what you wore before. Without a connection, rewards wait until the game can reach the leaderboard. To see the rewards without winning, open http://localhost:8765/?prize=hard,all on your own computer. It doesn't add any real coins.
 

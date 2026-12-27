@@ -335,7 +335,8 @@ function drawHero(h = hero, L = look) {
   ctx.restore();
 }
 
-// Coins and hearts are always in the top left corner and the best score in the top right: on the start screen and during a game.
+// Coins and hearts are always in the top left corner, on the start screen and during a game.
+// The top right has the best score on the start screen, and the race up the leaderboard (race.js) during a game.
 // The coins are all the player has to spend, so they go up as you collect more. After a crash they've already been added.
 function drawCounter(count) {
   const purse = String(Math.max(0, coinsHave() - uncounted()) + (state === 'ready' || state === 'play' ? coinCount : 0));
@@ -343,7 +344,6 @@ function drawCounter(count) {
   text(purse, 25, 14, 13, '#ffcc33', 'left');
   const x = 39 + Math.max(3, purse.length) * 8;
   for (let i = 0; i < count; i++) drawIcon('heart', x + i * 13, 14, 0.62);
-  text('BEST ' + String(best).padStart(5, '0'), W - 8, 14, 13, '#ffe27a', 'right');
 }
 
 // A speedometer on the sand in the bottom left corner. The mph is made up from the game's real speed.
@@ -412,7 +412,7 @@ function drawPower(k, x, count) {
 
 function drawHud() {
   drawCounter(hearts);
-  text('SCORE ' + String(score()).padStart(5, '0'), W - 8, 31, 13, '#ffffff', 'right');
+  drawRace();
   drawSpeedo();
 
   // Active power-ups with a bar showing how long is left
@@ -467,6 +467,7 @@ function draw() {
     [...title].forEach((ch, i) => {
       text(ch, x0 + i * cw, 42 + Math.sin(t * 5 + i * 0.6) * 4, 32, i < 7 ? '#ffcc33' : '#5fe07a');
     });
+    text('BEST ' + String(best).padStart(5, '0'), W - 8, 14, 13, '#ffe27a', 'right');
     drawCounter(startHearts());   // changes as you pick a player, level or size
     if (startShields() > 0) drawPower('shield', 16, startShields());   // same place as in a game
     drawSpeedo();
