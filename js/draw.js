@@ -279,10 +279,15 @@ function drawHero(h = hero, L = look) {
   ctx.restore();
 }
 
-// Best score and hearts, always in the top left corner: on the start screen and during a game.
+// Coins and hearts are always in the top left corner and the best score in the top right: on the start screen and during a game.
+// The coins are all the player has to spend, so they go up as you collect more. After a crash they've already been added.
 function drawCounter(count) {
-  text('BEST ' + String(best).padStart(5, '0'), 8, 14, 13, '#ffe27a', 'left');
-  for (let i = 0; i < count; i++) drawIcon('heart', 102 + i * 13, 14, 0.62);
+  const purse = String(coinsHave() + (state === 'ready' || state === 'play' ? coinCount : 0));
+  drawCoin(14, 14);
+  text(purse, 25, 14, 13, '#ffcc33', 'left');
+  const x = 39 + Math.max(3, purse.length) * 8;
+  for (let i = 0; i < count; i++) drawIcon('heart', x + i * 13, 14, 0.62);
+  text('BEST ' + String(best).padStart(5, '0'), W - 8, 14, 13, '#ffe27a', 'right');
 }
 
 // A speedometer on the sand in the bottom left corner. The mph is made up, but it's half the game's real speed.
@@ -341,17 +346,15 @@ function drawSpeedo() {
   ctx.restore();
 }
 
-// A power-up's picture under BEST, with how many you have
+// A power-up's picture under the coins, with how many you have
 function drawPower(k, x, count) {
   drawIcon(k, x, 36, 0.8);
   if (count > 1) text('x' + count, x + 9, 30, 8, '#ffffff', 'left');
 }
 
 function drawHud() {
-  text('SCORE ' + String(score()).padStart(5, '0'), W - 8, 14, 13, '#ffffff', 'right');
-  drawCoin(W - 70, 31);
-  text('x ' + coinCount, W - 60, 31, 11, '#ffcc33', 'left');
   drawCounter(hearts);
+  text('SCORE ' + String(score()).padStart(5, '0'), W - 8, 31, 13, '#ffffff', 'right');
   drawSpeedo();
 
   // Active power-ups with a bar showing how long is left

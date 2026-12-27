@@ -23,7 +23,7 @@ function ensureAudio() {
     shoutGain = actx.createGain();
     shoutGain.connect(analyser);
     musicGain = actx.createGain();
-    musicGain.gain.value = musicOn ? MUSIC_VOL : 0;
+    musicGain.gain.value = musicLevel();
     musicGain.connect(master);
     noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
     const nd = noiseBuf.getChannelData(0);
@@ -227,6 +227,7 @@ async function record() {
     return;
   }
   recording = true;
+  setMusicLevel();   // so the music doesn't end up in the recording
   recBtn.disabled = true;
   const chunks = [];
   const rec = new MediaRecorder(stream);
@@ -234,6 +235,7 @@ async function record() {
   rec.onstop = async () => {
     stream.getTracks().forEach(tr => tr.stop());
     recording = false;
+    setMusicLevel();
     recBtn.disabled = false;
     recBtn.innerHTML = '&#9679; Again';
     try {

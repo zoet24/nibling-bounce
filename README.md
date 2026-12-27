@@ -38,7 +38,7 @@ Extras cost 100 coins for the first, 200 for the second and 300 for the third, w
 
 Sizes, wings and wing colours are always free, because they change how you fly rather than how you look.
 
-The top left of the start screen shows the player's best score on the chosen level and how many hearts they'll start with. Both change as you switch player, level or size. The speedometer in the bottom left corner shows how fast you'll start, and the scenery moves at that speed. During a game it follows your real speed, shaking when you go really fast and smoking when you eat a chilli.
+The top left of the start screen shows the player's coins to spend and how many hearts they'll start with, and the top right shows their best score on the chosen level. They change as you switch player, level or size, and they stay in the same places during a game, with your score under the best. The music plays on the start screen too, after your first tap or key press. The speedometer in the bottom left corner shows how fast you'll start, and the scenery moves at that speed. During a game it follows your real speed, shaking when you go really fast and smoking when you eat a chilli.
 
 ## Accessibility
 

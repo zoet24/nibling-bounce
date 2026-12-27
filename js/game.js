@@ -208,9 +208,9 @@ function start() {
 let menuT = 0;
 function toMenu() {
   showScreen('menu');
-  stopMusic();
   reset();
   state = 'menu'; menuT = 0;
+  if (actx) startMusic();
 }
 // On the start screen the character hovers in the space left of the centred menu
 const menuHeroX = () => Math.max(50, (menuCentre() - menuHalf) / 2);

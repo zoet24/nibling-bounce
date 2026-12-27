@@ -84,7 +84,7 @@ function playStep(s, time) {
 }
 
 function scheduler() {
-  if (!musicPlaying || !actx) return;
+  if (!musicPlaying || !actx || document.hidden) return;   // quiet while you're in another tab or app
   if (nextNote < actx.currentTime - 0.2) nextNote = actx.currentTime + 0.05;   // tab was asleep
   while (nextNote < actx.currentTime + 0.12) {
     playStep(step, nextNote);
@@ -98,16 +98,32 @@ function startMusic() {
   musicPlaying = true;
   step = 0;
   nextNote = actx.currentTime + 0.05;
+  setMusicLevel();
   if (!musicTimer) musicTimer = setInterval(scheduler, 25);
 }
 
 function stopMusic() { musicPlaying = false; }
+
+// It also plays, a bit softer, on the start screen, Customise and the leaderboard. Recording a shout pauses it.
+const MENU_VOL = 0.6;   // compared with during a game
+const musicLevel = () => musicOn && !recording ? MUSIC_VOL * (state === 'menu' ? MENU_VOL : 1) : 0;
+function setMusicLevel() {
+  if (musicGain) musicGain.gain.setTargetAtTime(musicLevel(), actx.currentTime, 0.05);
+}
+
+// Browsers only allow sound after the first tap or key press, so the start screen's music waits for that
+function menuMusic() {
+  if (state !== 'menu') return;
+  if (musicPlaying) ensureAudio(); else startMusic();
+}
+addEventListener('click', menuMusic, true);
+addEventListener('keydown', menuMusic, true);
 
 function setMusic(on) {
   musicOn = on;
   store.set('nibling-bounce-music', on ? 'on' : 'off');
   muteBtn.innerHTML = on ? '&#9835; Music on' : '&#9835; Music off';
   muteBtn.classList.toggle('off', !on);
-  if (musicGain) musicGain.gain.setTargetAtTime(on ? MUSIC_VOL : 0, actx.currentTime, 0.05);
+  setMusicLevel();
 }
 setMusic(musicOn);
