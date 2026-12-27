@@ -135,8 +135,8 @@ const extrasOwned = k => (profile && profile.extras && profile.extras[k]) || 0;
 const extraCount = k => extrasOwned(k) + (buying === 'extra:' + k ? 1 : 0);
 // The first flap of a game uses them up. The game already has its hearts and shields by then.
 function useExtras() {
-  if (!extrasOwned('hearts') && !extrasOwned('shields')) return;
-  profile.extras = { hearts: 0, shields: 0 };
+  if (!extrasOwned('hearts') && !extrasOwned('shields') && !umbrellaOwned()) return;
+  profile.extras = { hearts: 0, shields: 0, umbrella: null };
   saveProfile();
 }
 const extraSay = msg => { $('extraHint').textContent = msg; };
@@ -157,7 +157,7 @@ function renderExtras(k) {
       b.blur();
       if (trying && afford) {
         profile.coins -= cost;
-        profile.extras = { hearts: extrasOwned('hearts'), shields: extrasOwned('shields'), [k]: have + 1 };
+        profile.extras = { ...profile.extras, [k]: have + 1 };
         buying = null;
         saveProfile();
         refreshCustom();
@@ -170,6 +170,43 @@ function renderExtras(k) {
     });
     box.appendChild(b);
   });
+}
+
+// Umbrellas for the next game: one at a time, either cheap or sturdy
+const umbrellaOwned = () => (profile && profile.extras && profile.extras.umbrella) || null;
+// The one to show beside the menu, which might only be being tried out
+const umbrellaShown = () => Object.keys(UMBRELLAS).find(k => buying === 'umbrella:' + k) || umbrellaOwned();
+
+function renderUmbrellas() {
+  const box = $('umbrellas'), have = umbrellaOwned();
+  box.textContent = '';
+  for (const [k, u] of Object.entries(UMBRELLAS)) {
+    const b = document.createElement('button');
+    const id = 'umbrella:' + k, name = u.label.toLowerCase() + ' umbrella', trying = buying === id, afford = coinsHave() >= u.cost;
+    b.textContent = have === k ? u.label + ' \u2713' : trying && afford ? 'Buy now? \u{1FA99}' + u.cost : u.label + ' \u{1FA99}' + u.cost;
+    b.title = have === k ? 'Ready for your next game' : have ? 'You can only carry one umbrella' : 'A ' + name + ': ' + u.cost + ' coins';
+    b.classList.add(have === k ? 'on' : !afford ? 'locked' : trying ? 'buy' : 'forSale');
+    if (have === k) b.classList.add('owned');
+    b.disabled = !!have;
+    b.addEventListener('click', () => {
+      b.blur();
+      if (trying && afford) {
+        profile.coins -= u.cost;
+        profile.extras = { ...profile.extras, umbrella: k };
+        buying = null;
+        saveProfile();
+        refreshCustom();
+        extraSay('You bought a ' + name + ' for your next game! ' + coinsHave() + ' coins left.');
+        $('extraHint').scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      if (!trying) { stopTryOn(); buying = id; refreshCustom(); }
+      extraSay(u.desc + ' ' + (afford ? 'Tap again to buy it for ' + u.cost + ' coins.'
+        : 'It costs ' + u.cost + ' coins, so you need ' + (u.cost - coinsHave()) + ' more!'));
+      $('extraHint').scrollIntoView({ block: 'nearest' });   // on phones it's below the buttons
+    });
+    box.appendChild(b);
+  }
 }
 
 function setLook(change) {
@@ -187,6 +224,7 @@ function refreshCustom() {
   $('recBtn').innerHTML = shout ? '&#9679; Again' : '&#9679; Record';
   for (const k of ['size', 'wings', 'wingCol', 'hat', 'face', 'cape', 'trail']) renderChoices(k);
   for (const k of Object.keys(EXTRAS)) renderExtras(k);
+  renderUmbrellas();
   extraSay('Get a boost for your next game. Extras only last one game!');
   $('desc-size').textContent = lookSize().desc;
   $('desc-wings').textContent = lookWings().desc;

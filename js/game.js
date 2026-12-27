@@ -173,6 +173,7 @@ function reset() {
   spawnIn = 200; columns = []; coins = []; items = []; particles = []; popups = [];
   storm = 0; stormIn = STORM_TEST || between(STORM_FIRST); stormWarned = false; flash = 0;
   gust = null; gustIn = 0; windX = windY = sway = 0;
+  umbrella = umbrellaOwned(); umbrellaStorms = 0; lostUmbrella = null;
   lastMilestone = 0; newBest = false; shake = 0; lastGapY = 120; colCount = 0; invuln = 0;
   smoke = [];
   coinRun = 0; lastCoinDist = -COIN_BREAK * 2;
@@ -243,7 +244,41 @@ function updateGusts(dt) {
   windX = gust ? gust.x * blow : 0; windY = gust ? gust.y * blow : 0;
 }
 // How much the wind moves you. Wings change it, and an anvil blocks it.
-const windHold = () => fx.anvil > 0 ? 0 : lookWings().gusts;
+const windHold = () => fx.anvil > 0 ? 0 : lookWings().gusts * (umbrella ? UMBRELLAS[umbrella].wind : 1);
+
+// An umbrella bought for this game softens the gusts, until the wind takes it at the end of a storm.
+//   wind: how much of each gust still gets through
+//   storms: how many storms it's sure to last. After that, away is the chance of losing it at the end of each storm.
+const UMBRELLAS = {
+  cheap:  { label: 'Cheap',  cost: 250, wind: 0.5, storms: 1, away: 1, r: 17, cols: ['#ff8ac2', '#fff6d8'],
+    desc: 'Halves the wind in the first storm, then blows away.' },
+  sturdy: { label: 'Sturdy', cost: 500, wind: 0.5, storms: 2, away: 0.5, r: 20, cols: ['#2f6fe0', '#ffcc33'],
+    desc: 'Halves the wind for at least two storms. After that, it might blow away.' },
+};
+let umbrella = null, umbrellaStorms = 0, lostUmbrella = null;
+function testUmbrella() {
+  if (!umbrella) return;
+  const u = UMBRELLAS[umbrella];
+  umbrellaStorms++;
+  if (umbrellaStorms < u.storms || Math.random() >= u.away) {
+    popups.push({ text: 'UMBRELLA HELD ON!', x: W / 2, y: 120, life: 1.8, color: '#7fd3ff', size: 12 });
+    return;
+  }
+  lostUmbrella = { kind: umbrella, x: hero.x, y: hero.y, size: hero.size, vx: 30, vy: -50, rot: hero.rot, t: 0 };
+  umbrella = null;
+  whoosh(1.2);
+  popups.push({ text: 'THERE GOES YOUR UMBRELLA!', x: W / 2, y: 120, life: 2, color: '#ff8ac2', size: 12 });
+}
+// It tumbles up and away, faster and faster
+function updateLostUmbrella(dt) {
+  const u = lostUmbrella;
+  if (!u) return;
+  u.t += dt;
+  u.vx += 150 * dt; u.vy -= 40 * dt;
+  u.x += u.vx * dt; u.y += (u.vy + Math.sin(u.t * 6) * 40) * dt;
+  u.rot += (calm() ? 0.8 : 4) * dt;
+  if (u.x > W + 60 || u.y < -60) lostUmbrella = null;
+}
 // The wind moves you directly, not through your falling speed, because every flap resets that and would cancel it
 function blowHero(dt) {
   hero.y += windY * D.gust * windHold() * dt;
@@ -266,6 +301,7 @@ function endStorm() {
   popups.push({ text: 'STORM SURVIVED!', x: W / 2, y: 80, life: 1.8, color: '#ffcc33', size: 18 });
   popups.push({ text: '+' + won + ' COINS TO SPEND', x: W / 2, y: 100, life: 1.8, color: '#ffffff', size: 12 });
   [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.12, 'square', 0.08, null, i * 0.09));
+  testUmbrella();
 }
 
 // The sound of a gust
@@ -579,6 +615,7 @@ function update(dt) {
   updateChilliShout(dt);
   updateSmoke(dt);
   updateStorm(dt);
+  updateLostUmbrella(dt);
   const sizeWant = pick('burger', [1, 1.45, 1.7, 1.9]) * pick('broccoli', [1, 0.62, 0.48, 0.38]) * lookSize().scale;
   const speedWant = pick('burger', [1, 0.72, 0.62, 0.55]) * pick('broccoli', [1, 1.35, 1.55, 1.75]) * pick('chilli', [1, 1.6, 1.85, 2.1]);
   hero.size += (sizeWant - hero.size) * Math.min(1, dt * 6);

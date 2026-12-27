@@ -242,6 +242,57 @@ function faceHalf(top, h, L) {
   if (top && L.hat !== 'none') drawHat(L);
 }
 
+// An umbrella held low over the head, covering the top of the hat. It's only for show: it can't bump into the blocks.
+// The stick goes behind the head and the top in front of the hat, so they're drawn one at a time.
+const UMBRELLA_Y = { none: -21, bow: -21, crown: -27, tophat: -30, party: -31 };   // the bottom edge of the top
+function drawUmbrella(kind, part, hat) {
+  const { r, cols } = UMBRELLAS[kind], sturdy = kind === 'sturdy', top = UMBRELLA_Y[hat];
+  ctx.save();
+  ctx.translate(16, 4);
+  if (!calm()) ctx.rotate(windX * 0.2 + (storm > 0 ? Math.sin(t * 30) * 0.04 : Math.sin(t * 3) * 0.03));
+  ctx.translate(-16, -4);
+  // The stick, with a hooked handle
+  ctx.lineCap = 'round';
+  if (part === 'stick') for (const [w, col] of [[sturdy ? 4.5 : 3.5, OUT], [sturdy ? 2.5 : 1.5, sturdy ? '#a8683a' : '#d8d8e4']]) {
+    ctx.lineWidth = w; ctx.strokeStyle = col;
+    ctx.beginPath(); ctx.moveTo(5, top - r * 0.8); ctx.lineTo(18, 4); ctx.arc(21, 4, 3, Math.PI, 0, true); ctx.stroke();
+  }
+  if (part === 'stick') { ctx.restore(); return; }
+  // The top, in four stripes with a scalloped edge
+  ctx.translate(5, top);
+  const dome = () => {
+    ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.75, 0, Math.PI, 0);
+    for (let i = 0; i < 4; i++) ctx.quadraticCurveTo(r - (i + 0.5) * r / 2, -4, r - (i + 1) * r / 2, 0);
+    ctx.closePath();
+  };
+  dome(); ctx.fillStyle = cols[0]; ctx.fill();
+  ctx.save(); dome(); ctx.clip();
+  ctx.fillStyle = cols[1];
+  for (const s of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(0, -r * 0.75); ctx.quadraticCurveTo(s * r * 0.45, -r * 0.6, s * r / 2, 2); ctx.lineTo(s === 1 ? 0 : -r, 2);
+    if (s === -1) ctx.quadraticCurveTo(-r, -r * 0.75, 0, -r * 0.75);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  if (!sturdy) {   // the cheap one has already been patched up
+    ctx.fillStyle = '#7fd3ff'; ctx.fillRect(6, -8, 5, 4);
+    ctx.lineWidth = 0.8; ctx.strokeStyle = OUT; ctx.strokeRect(6, -8, 5, 4);
+  }
+  dome(); ctx.lineWidth = 1.5; ctx.strokeStyle = OUT; ctx.stroke();
+  ctx.restore();
+}
+
+// One that's been whisked away. It spins around its middle.
+function drawLostUmbrella() {
+  const u = lostUmbrella;
+  if (!u) return;
+  ctx.save();
+  ctx.translate(u.x + 8 * u.size, u.y - 18 * u.size); ctx.rotate(u.rot); ctx.scale(u.size, u.size); ctx.translate(-8, 18);
+  drawUmbrella(u.kind, 'stick', 'crown');
+  drawUmbrella(u.kind, 'top', 'crown');
+  ctx.restore();
+}
+
 function drawHero(h = hero, L = look) {
   const d = h.squish, a = h.mouth;
   ctx.save();
@@ -265,6 +316,8 @@ function drawHero(h = hero, L = look) {
     : -0.25 + Math.sin(t * (fx.feather > 0 ? 5 : 9)) * 0.25;
   const wing = flipped() ? -beat - 0.5 : beat;
   drawCape(L, h.flapT);
+  const brolly = state === 'menu' ? umbrellaShown() : umbrella;
+  if (brolly) drawUmbrella(brolly, 'stick', L.hat);
   drawWing(wing, L);
   ctx.save(); ctx.scale(-1, 1); drawWing(wing, L); ctx.restore();
 
@@ -276,6 +329,7 @@ function drawHero(h = hero, L = look) {
   } else {
     faceHalf(true, h, L);
   }
+  if (brolly) drawUmbrella(brolly, 'top', L.hat);
   ctx.restore();
 }
 
@@ -417,6 +471,7 @@ function draw() {
       text(p.text, p.x, p.y, p.size, p.color);
       ctx.globalAlpha = 1;
     }
+    drawLostUmbrella();   // in front of the messages, so you see it go
     if (state === 'ready') {
       const hx = Math.min(W / 2 + 40, W - 165);
       text(ctrl === 'flick' ? 'Flick up to flap!' : isTouch ? 'Tap to flap!' : 'Press Space or Up to flap!', hx, 78, 20, '#ffffff');

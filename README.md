@@ -6,7 +6,7 @@ Take or choose a photo, crop your face into a circle, and record a word. Your fa
 
 ## Players
 
-Each player on the start screen keeps their own name, face, shout, look, coins and best scores. Tap a face to switch players, or tap New to add one. The coin on the Customise button and the line under it are reminders that coins can be spent there. Customise opens four tabs:
+Each player on the start screen keeps their own name, face, shout, look, coins and best scores. Tap a face to switch players, or tap New to add one. The coin on the Customise button and the line under it are reminders that coins can be spent there. Inside, the Style and Extras tabs have a coin too, because that's where things are for sale. Customise opens four tabs:
 
 - **Me:** your name, a photo (Take opens the camera, Choose picks a saved photo), and your flap shout.
 - **Body:** your size, your wings and the wing colour.
@@ -27,14 +27,14 @@ Each player on the start screen keeps their own name, face, shout, look, coins a
 
 The first item in each Style row is free. The rest cost coins, which players collect in their games and spend in the Style tab. Tap an item to try it on, then tap again to buy it. Players can try on anything, even if they can't afford it yet. Bought items stay with that player.
 
-| | Free | 40 coins | 50 to 75 coins | 150 coins and up |
+| | Free | 150 coins | 200 to 300 coins | 600 coins and up |
 |---|---|---|---|---|
-| Hat | Top hat | Party hat | Bow (60) | Crown (150) |
-| Face | Moustache | Sunglasses | Eye patch (75) | |
-| Cape | Red | Blue | Purple (60) | Gold (250) |
-| Trail | Sparkles | | Bubbles (50) | Rainbow (200) |
+| Hat | Top hat | Party hat | Bow (250) | Crown (600) |
+| Face | Moustache | Sunglasses | Eye patch (300) | |
+| Cape | Red | Blue | Purple (250) | Gold (1,000) |
+| Trail | Sparkles | | Bubbles (200) | Rainbow (800) |
 
-Extras cost 100 coins for the first, 200 for the second and 300 for the third, with up to three hearts and three shields each. Tap one to see how you'd start, then tap again to buy it. They only last for one game: the first flap uses them up, and the prices go back to the start. Extra hearts also raise the most hearts you can have in that game, which is normally 5.
+Extra hearts and shields cost 100 coins for the first, 200 for the second and 300 for the third, with up to three of each. There are also two umbrellas, described under Storms. Tap one to see how you'd start, then tap again to buy it. They only last for one game: the first flap uses them up, and the prices go back to the start. Extra hearts also raise the most hearts you can have in that game, which is normally 5.
 
 Sizes, wings and wing colours are always free, because they change how you fly rather than how you look.
 
@@ -100,6 +100,11 @@ Power-ups stack. Eat the same thing again while it is still working and the effe
 The first storm comes 30 to 45 seconds into a game. Each one lasts 10 to 20 seconds, with a rumble of thunder and a darker sky about 3 seconds before. Rain pours, lightning flashes, the music goes wild, the blocks shake and there's a snack in every gap.
 
 Gusts of wind blow you up, down, left and right, and arrows show which way. Big wings halve the push, small wings make it stronger, and an anvil blocks it. Get through a storm and you earn bonus coins to spend.
+
+An umbrella from the Extras tab halves the push for one game. You can carry one at a time, held over your head, and it doesn't make you any easier to hit.
+
+- **Cheap (250 coins):** the wind whisks it away at the end of the first storm.
+- **Sturdy (500 coins):** it always lasts two storms. At the end of the second and every storm after that, there's a 50% chance it blows away.
 
 | | Easy | Medium | Hard |
 |---|---|---|---|
