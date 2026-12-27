@@ -76,5 +76,5 @@ async function onlineBoard(level, id) {
   if (!ONLINE_URL) return null;
   const p = profile;
   if (!await syncOnline()) return null;   // your latest score has to be there first
-  try { return await postOnline('/board', { level, since: level === 'today' ? startOfToday() : undefined, id: id || undefined, key: (p && p.onlineKey) || undefined }); } catch (e) { return null; }
+  try { return await postOnline('/board', { level, id: id || undefined, key: (p && p.onlineKey) || undefined }); } catch (e) { return null; }
 }

@@ -48,7 +48,30 @@ The top left of the start screen shows the player's coins to spend and how many 
 
 ## Leaderboard
 
-The Leaderboard button shows the top 10 scores for each level, from everyone who plays, with each player's name, the size and wings they flew with, and a small picture of them in the outfit they wore for that score. Scores from before outfits were saved just show the face. The Today tab shows the best 10 scores since midnight on your device, and the All time tab shows the best 10 scores ever. Both cover all three levels together, with each score labelled with the level it was played on. Your own best score is highlighted on every tab, and if it's outside the top 10 it shows as an extra row at the bottom with your rank. After each game you see your score and where it landed. Without a connection it shows the scores from that device instead, and new scores are sent next time there's a connection.
+The Leaderboard button shows the top 10 scores for each level, from everyone who plays, with each player's name, the size and wings they flew with, and a small picture of them in the outfit they wore for that score. Scores from before outfits were saved just show the face. The Today tab shows the best 10 scores since midnight, and the All time tab shows the best 10 scores ever. Both cover all three levels together, with each score labelled with the level it was played on. Your own best score is highlighted on every tab, and if it's outside the top 10 it shows as an extra row at the bottom with your rank. After each game you see your score and where it landed. A day starts at midnight in the UK, wherever you're playing. Without a connection it shows the scores from that device instead, and new scores are sent next time there's a connection.
+
+### Rewards
+
+Taking first place on a leaderboard wins coins to spend, with a kerching and a message under the coins.
+
+| | Coins | When |
+|---|---|---|
+| Easy | 100 | After the game |
+| Medium | 200 | After the game |
+| Hard | 300 | After the game |
+| All time | 500 | After the game |
+| Today | 250 | The next time you play after the day has finished, for whoever was top at midnight |
+
+One game can win several at once. Beating your own top score doesn't pay again: you have to take first place from someone else, or be first on an empty leaderboard.
+
+Being top also unlocks a costume in the Prize row of the Style tab. Anyone can try them on, but they're greyed out until you're top. They cover your hat, cape and trail, and they're only for show.
+
+- **Unicorn:** for whoever is top of Today, until someone beats them or the day ends.
+- **Dragon:** for whoever is top of All time, until someone beats them.
+
+The message stays up for 2 seconds for each thing it has to say, and tapping it closes it sooner. It never shows during a game. When you've just opened the page it waits for your first tap or key press, because browsers don't allow sound before that.
+
+When you lose first place you go back to what you wore before. Without a connection, rewards wait until the game can reach the leaderboard. To see the rewards without winning, open http://localhost:8765/?prize=hard,all on your own computer. It doesn't add any real coins.
 
 There are no accounts. A player lives on one device, so playing on another device means starting a new player.
 
@@ -117,9 +140,9 @@ An umbrella from the Extras tab halves the push for one game. You can carry one 
 
 ## Privacy
 
-Each player's name, small round photo and scores (with the level, date, size, wings and outfit) go on the online leaderboard, where anyone who opens the game can see them. Everything else stays in the browser on that device: the full-size photo, recordings, coins and items.
+Each player's name, small round photo and scores (with the level, date, size, wings and outfit) go on the online leaderboard, where anyone who opens the game can see them. The service also keeps a list of the rewards each player has won. Everything else stays in the browser on that device: the full-size photo, recordings, coins and items.
 
-Deleting a player in Customise also removes their name, photo and scores from the online leaderboard. Clearing the browser's site data deletes the players on that device but not their online scores, and the game can't remove those afterwards.
+Deleting a player in Customise also removes their name, photo, scores and rewards from the online leaderboard. Clearing the browser's site data deletes the players on that device but not their online scores, and the game can't remove those afterwards.
 
 The live site also uses Cloudflare Web Analytics to count visits. It doesn't use cookies or include players' names, photos or scores. It shows totals such as page views, countries and types of device.
 
@@ -146,9 +169,10 @@ npx wrangler@4 dev --port 8787
 These work on the live database. Swap `--remote` for `--local` to try them on your computer's copy first.
 
 - Add the outfit column, once, to a database made before scores kept it: `npx wrangler@4 d1 execute nibling-bounce --remote --file add-outfit.sql`
+- Add any tables that are missing, such as the ones for rewards. It leaves existing scores alone: `npx wrangler@4 d1 execute nibling-bounce --remote --file schema.sql`
 - Count players: `npx wrangler@4 d1 execute nibling-bounce --remote --command "SELECT COUNT(*) FROM players"`
 - Find a player: `npx wrangler@4 d1 execute nibling-bounce --remote --command "SELECT pid, name FROM players WHERE name = 'Biscuit'"`
-- Remove a player: `npx wrangler@4 d1 execute nibling-bounce --remote --command "DELETE FROM scores WHERE pid = 'their pid'; DELETE FROM players WHERE pid = 'their pid'"`
+- Remove a player: `npx wrangler@4 d1 execute nibling-bounce --remote --command "DELETE FROM scores WHERE pid = 'their pid'; DELETE FROM prizes WHERE pid = 'their pid'; DELETE FROM players WHERE pid = 'their pid'"`
 
 ## Switched off for now
 

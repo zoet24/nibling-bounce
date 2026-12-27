@@ -44,8 +44,12 @@ function addMissingBests() {
   store.set(BOARD_KEY, JSON.stringify(b));
 }
 
-// Today starts at midnight on this device
-const startOfToday = () => new Date().setHours(0, 0, 0, 0);
+// Today starts at midnight in the UK, wherever you are, so everyone shares the same day. The online service works it out the same way.
+const ukDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms);
+function startOfToday() {
+  const day = ukDay(Date.now()), utc = Date.parse(day + 'T00:00:00Z');
+  return ukDay(utc - 3600000) === day ? utc - 3600000 : utc;   // summer time starts the day an hour early
+}
 function scoresFor(level) {
   if (level === 'today') { const from = startOfToday(); return allTime().filter(e => e.date >= from); }
   return level === 'all' ? allTime() : loadBoard()[level];
@@ -70,7 +74,7 @@ function addScore(level, entry) {
 }
 
 // What to save about an outfit, to draw it on the leaderboard
-const outfitOf = L => ({ hat: L.hat, face: L.face, faceX: L.faceX, faceY: L.faceY, cape: L.cape, wingCol: L.wingCol });
+const outfitOf = L => ({ hat: L.hat, face: L.face, faceX: L.faceX, faceY: L.faceY, cape: L.cape, wingCol: L.wingCol, costume: L.costume });
 
 // A small picture of a player in what they wore for a score. Scores from before outfits were saved just show the face.
 // The part of the character to show, with the face's centre at 0, 0. It's as tall below as above, so the face lines up with the text.
@@ -81,7 +85,7 @@ function miniCharacter(photo, e) {
   c.width = MINI.w * MINI.scale; c.height = MINI.h * MINI.scale;
   c.setAttribute('aria-hidden', 'true');
   img.onload = () => {
-    const L = { ...LOOK_DEFAULT, ...(e.outfit || {}), wings: e.wings || 'medium' };
+    const L = dressed({ ...LOOK_DEFAULT, ...(e.outfit || {}), wings: e.wings || 'medium' });
     const game = ctx, now = t;
     ctx = c.getContext('2d'); t = 0;   // the drawing code all uses these
     try {
@@ -148,6 +152,7 @@ function boardRows(el, shown, level, highlight, limit) {
     row.append(rk, img, who, sc);
     if (level === 'all' || level === 'today') {
       const lv = document.createElement('span'); lv.className = 'lv ' + e.level; lv.textContent = DIFFS[e.level].name;
+      if (kit.textContent) kit.classList.add('dot');
       sc.before(lv);
     }
     el.appendChild(row);

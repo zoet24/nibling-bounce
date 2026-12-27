@@ -1,12 +1,14 @@
 // The online leaderboard for Nibling Bounce: a Cloudflare Worker with a D1 database.
-// It keeps each player's name, small photo and scores (with the level, date, size, wings and outfit), and nothing else.
+// It keeps each player's name, small photo and scores (with the level, date, size, wings and outfit), and the
+// rewards they've won for reaching the top of a leaderboard. Nothing else.
 //
 // Every request is a POST with JSON in the body:
 //   /scores  { key, name, thumb, scores: [{ id, level, score, secs, date, size, wings, outfit }] }   adds scores
 //   /player  { key, name, thumb }   updates a player's name and photo
 //   /delete  { key }                removes a player and all their scores
 //   /board   { key, level, id }     the top 10, plus where you rank (or where the score with that id does)
-//            level can also be all, or today with since: when today started for that player, in milliseconds
+//            level can also be all, or today, which starts at midnight in the UK
+//   /prizes  { key, after }         the rewards won since number after, and whether you're top of Today and All time now
 // key is a secret made on the player's device. Whoever has it can change that player, so it's never sent back.
 
 const ORIGINS = ['https://zoet24.github.io', 'http://localhost:8765'];
@@ -36,13 +38,37 @@ const savePlayer = (db, pid, b) => db.prepare(
   'INSERT INTO players (pid, name, thumb) VALUES (?1, ?2, ?3) ON CONFLICT (pid) DO UPDATE SET name = ?2, thumb = ?3')
   .bind(pid, cleanName(b.name), cleanThumb(b.thumb));
 
+// Days start at midnight in the UK, wherever the player is. The clocks only ever change after midnight.
+const ukDay = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' }).format(ms);
+function ukMidnight(ms) {
+  const day = ukDay(ms), utc = Date.parse(day + 'T00:00:00Z');
+  return ukDay(utc - 3600000) === day ? utc - 3600000 : utc;   // summer time starts the day an hour early
+}
+
+// Gives the daily reward for every finished day that hasn't been settled yet. It happens whenever someone next plays or looks,
+// so nothing has to run at midnight. The table allows one winner a day, even if two people arrive at once.
+async function settleDays(db, now) {
+  const today = ukMidnight(now);
+  const row = await db.prepare('SELECT upto FROM settled WHERE one = 1').first();
+  // The first day to count is the day this went live
+  if (!row) { await db.prepare('INSERT OR IGNORE INTO settled (one, upto) VALUES (1, ?)').bind(today).run(); return; }
+  if (row.upto >= today) return;
+  const { results } = await db.prepare('SELECT pid, date FROM scores WHERE date >= ? AND date < ? ORDER BY score DESC, date').bind(row.upto, today).all();
+  const winners = new Map();
+  for (const s of results) if (!winners.has(ukDay(s.date))) winners.set(ukDay(s.date), s.pid);
+  await db.batch([
+    ...[...winners].sort().map(([day, pid]) => db.prepare("INSERT OR IGNORE INTO prizes (pid, kind, day) VALUES (?, 'today', ?)").bind(pid, day)),
+    db.prepare('UPDATE settled SET upto = MAX(upto, ?) WHERE one = 1').bind(today),
+  ]);
+}
+
 const cleanKit = k => KIT.includes(k) ? k : null;
 
 // The outfit is only used to pick things to draw, so short plain words, a colour and two small numbers are all it can hold
 const word = w => typeof w === 'string' && /^[a-z]{1,16}$/.test(w) ? w : 'none';
 const spot = n => typeof n === 'number' && Math.abs(n) <= 1.5 ? Math.round(n * 100) / 100 : 0;
 const cleanOutfit = o => o && typeof o === 'object' ? JSON.stringify({ hat: word(o.hat), face: word(o.face), faceX: spot(o.faceX), faceY: spot(o.faceY),
-  cape: word(o.cape), wingCol: /^#[0-9a-f]{6}$/.test(o.wingCol) ? o.wingCol : '#ffffff' }) : null;
+  cape: word(o.cape), wingCol: /^#[0-9a-f]{6}$/.test(o.wingCol) ? o.wingCol : '#ffffff', costume: word(o.costume) }) : null;
 
 const goodScore = s => s && typeof s.id === 'string' && /^[a-z0-9]{6,24}$/.test(s.id) && LEVELS.includes(s.level)
   && Number.isInteger(s.score) && s.score > 0 && s.score <= MAX_SCORE && s.secs > 0 && s.score <= s.secs * MAX_PER_SEC + 100;
@@ -53,9 +79,17 @@ const actions = {
     check(Array.isArray(b.scores) && b.scores.length <= MAX_SCORES, 'scores');
     const good = b.scores.filter(goodScore), now = Date.now();
     if (!good.length) return { added: 0 };
-    await db.batch([savePlayer(db, pid, b), ...good.map(s => db.prepare(
+    await settleDays(db, now);
+    // Who was top before and after. Taking first place wins a reward, but beating your own best doesn't.
+    const boards = [...new Set(good.map(s => s.level)), 'all'];
+    const leaders = boards.map(k => k === 'all' ? db.prepare('SELECT pid FROM scores ORDER BY score DESC, date LIMIT 1')
+      : db.prepare('SELECT pid FROM scores WHERE level = ? ORDER BY score DESC, date LIMIT 1').bind(k));
+    const done = await db.batch([...leaders, savePlayer(db, pid, b), ...good.map(s => db.prepare(
       'INSERT INTO scores (id, pid, level, score, date, size, wings, outfit) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING')
-      .bind(s.id, pid, s.level, s.score, Number.isInteger(s.date) && s.date > 0 ? Math.min(s.date, now) : now, cleanKit(s.size), cleanKit(s.wings), cleanOutfit(s.outfit)))]);
+      .bind(s.id, pid, s.level, s.score, Number.isInteger(s.date) && s.date > 0 ? Math.min(s.date, now) : now, cleanKit(s.size), cleanKit(s.wings), cleanOutfit(s.outfit))), ...leaders]);
+    const topOf = (from, i) => (done[from + i].results[0] || {}).pid;
+    const won = boards.filter((k, i) => topOf(done.length - boards.length, i) === pid && topOf(0, i) !== pid);
+    if (won.length) await db.batch(won.map(k => db.prepare('INSERT INTO prizes (pid, kind) VALUES (?, ?)').bind(pid, k)));
     return { added: good.length };
   },
 
@@ -69,6 +103,7 @@ const actions = {
     const pid = await pidOf(b.key);
     await db.batch([
       db.prepare('DELETE FROM scores WHERE pid = ?').bind(pid),
+      db.prepare('DELETE FROM prizes WHERE pid = ?').bind(pid),
       db.prepare('DELETE FROM players WHERE pid = ?').bind(pid),
     ]);
     return {};
@@ -77,10 +112,9 @@ const actions = {
   async '/board'(db, b) {
     check(['all', 'today'].includes(b.level) || LEVELS.includes(b.level), 'level');
     const today = b.level === 'today', now = Date.now();
-    check(!today || Number.isInteger(b.since), 'since');
     const pid = b.key ? await pidOf(b.key) : '';
     // One level, everything since midnight, or everything. ?1 is what to match.
-    const match = today ? Math.max(now - 26 * 3600000, Math.min(b.since, now)) : b.level;
+    const match = today ? ukMidnight(now) : b.level;
     const cols = 'SELECT s.id, s.score, s.level, s.date, s.size, s.wings, s.outfit, p.name, p.thumb FROM scores s JOIN players p ON p.pid = s.pid WHERE ';
     const order = ' ORDER BY s.score DESC, s.date LIMIT ';
     const lv = today ? 's.date >= ?1' : b.level === 'all' ? '?1 = ?1' : 's.level = ?1';
@@ -105,6 +139,19 @@ const actions = {
     }
     return { rows, me };
   },
+
+  async '/prizes'(db, b) {
+    const pid = await pidOf(b.key), now = Date.now();
+    const after = Number.isInteger(b.after) && b.after > 0 ? b.after : 0;
+    await settleDays(db, now);
+    const [won, all, today] = await db.batch([
+      db.prepare('SELECT n, kind, day FROM prizes WHERE pid = ? AND n > ? ORDER BY n LIMIT 50').bind(pid, after),
+      db.prepare('SELECT pid FROM scores ORDER BY score DESC, date LIMIT 1'),
+      db.prepare('SELECT pid FROM scores WHERE date >= ? ORDER BY score DESC, date LIMIT 1').bind(ukMidnight(now)),
+    ]);
+    const isMe = r => r.results.length > 0 && r.results[0].pid === pid;
+    return { prizes: won.results, top: { today: isMe(today), all: isMe(all) } };
+  },
 };
 
 export default {
@@ -123,7 +170,7 @@ export default {
     // Counts requests by address to stop floods. The address isn't saved.
     const who = { key: req.headers.get('CF-Connecting-IP') || 'local' };
     if (!(await env.LIMIT.limit(who)).success) return reply(429, { error: 'slow down' });
-    if (pathname !== '/board' && !(await env.WRITES.limit(who)).success) return reply(429, { error: 'slow down' });
+    if (!['/board', '/prizes'].includes(pathname) && !(await env.WRITES.limit(who)).success) return reply(429, { error: 'slow down' });
     if (+req.headers.get('Content-Length') > MAX_BODY) return reply(413, { error: 'too big' });
     try {
       const text = await req.text();

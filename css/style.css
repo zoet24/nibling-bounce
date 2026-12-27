@@ -74,6 +74,7 @@ button[data-diff], .tabs button, #customBtn { display: inline-flex; align-items:
 .choices button.buy { background: #5fe07a; color: #2b1d14; text-shadow: none; outline: .14em solid #fff; }
 .choices button:disabled { opacity: 1; background: #2a2a3e; color: #b8b8c8; border-style: dashed; border-color: #6a6a80; box-shadow: none; }
 .choices button.owned:disabled { background: #ffcc33; color: #2b1d14; border: .15em solid #2b1d14; box-shadow: 0 .22em 0 #2b1d14; outline: none; }
+.choices button.shut { background: #2a2a3e; color: #b8b8c8; border-style: dashed; border-color: #6a6a80; box-shadow: none; }
 .swatches button { width: 1.8em; height: 1.8em; padding: 0; }
 .desc { font-size: .5em !important; color: #c9d6ff; text-align: left; margin: 0 !important; }
 #nameIn { font: inherit; font-weight: bold; font-size: .62em; width: 10em; padding: .2em .4em; border: .15em solid #2b1d14;
@@ -110,6 +111,8 @@ button[data-diff], .tabs button, #customBtn { display: inline-flex; align-items:
 .boardList .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: .45em; }
 .boardList .nm { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .boardList .kit { opacity: .75; font-size: .85em; }
+/* Another dot before the level label, when it's on the same line */
+#stage:not(.phone) .boardList .kit.dot::after { content: ' ·'; }
 .boardList .lv { width: 5em; }
 .boardList .sc { width: 4.5em; text-align: right; }
 .boardList .empty { font-size: .55em; opacity: .8; padding: .6em; }
@@ -120,6 +123,18 @@ button[data-diff], .tabs button, #customBtn { display: inline-flex; align-items:
 #toast { position: absolute; left: 50%; bottom: 19%; transform: translateX(-50%); width: 70%; z-index: 3;
   background: rgba(27, 27, 47, .92); color: #ffe27a; border: .12em solid #2b1d14; border-radius: .25em;
   padding: .4em .7em; font-size: .6em; font-weight: bold; text-align: center; }
+/* Rewards pop up under the coins they've just been added to */
+#prize { position: absolute; left: .4em; top: 2.5em; z-index: 4; display: flex; flex-direction: column; box-sizing: border-box; width: 10.5em;
+  background: rgba(27, 27, 47, .95); border: .12em solid #ffcc33; border-radius: .3em; padding: .35em .5em .4em; text-align: left;
+  cursor: pointer; transform-origin: 0 0; animation: prizePop .35s ease-out; }
+#prize.leaving { animation: prizeLeave .35s ease-in forwards; pointer-events: none; }
+#prize b { font-size: .7em; color: #ffcc33; }
+#prize span { font-size: .5em; font-weight: bold; color: #fff; }
+#prize span + b { margin-top: .35em; }
+@keyframes prizePop { from { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.08); } }
+/* The same thing backwards: a little swell, then it shrinks into the corner */
+@keyframes prizeLeave { 30% { transform: scale(1.08); } to { transform: scale(.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #prize, #prize.leaving { animation: none; } }
 #rotate { display: none; color: #ffe27a; font-weight: bold; font-size: 15px; text-align: center; padding: 0 1em; }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: block; } }
 
@@ -203,6 +218,9 @@ button[data-diff], .tabs button, #customBtn { display: inline-flex; align-items:
 #stage.phone #camVideo { height: 55vh; width: 73vh; }
 #stage.phone #zoom { width: 220px; height: 44px; }
 #stage.phone #toast { font-size: 14px; }
+#stage.phone #prize { width: 178px; left: 5px; padding: 5px 8px; }
+#stage.phone #prize b { font-size: 14px; }
+#stage.phone #prize span { font-size: 12px; }
 /* The smallest phones */
 @media (max-height: 350px) {
   #stage.phone #home > p:first-child { display: none; }

@@ -17,7 +17,9 @@ function showScreen(name) {
   for (const [v, id] of Object.entries(panes)) $(id).classList.toggle('hidden', v !== name);
   for (const s of SCREENS) $(s).classList.toggle('hidden', s !== name);
   if (name !== 'cam') stopCamera();
+  if (name === null) closePrize();   // never in the way of a game
   if (name === 'menu') syncOnline();   // sends a changed name or photo
+  if (name === 'menu' && profile) setTimeout(checkPrizesAgain);   // once the game has gone back to the start
 }
 
 
@@ -55,7 +57,9 @@ function stopTryOn() {
   look = { ...LOOK_DEFAULT, ...(profile && profile.look) };
 }
 // What choosing an item changes. A new face accessory starts in its usual spot.
-const wearing = (key, k) => key === 'face' && FACES[k].x != null ? { face: k, faceX: FACES[k].x, faceY: FACES[k].y } : { [key]: k };
+// Costumes cover the hat, cape and trail, so choosing one of those takes the costume off.
+const COVERED = ['hat', 'cape', 'trail'];
+const wearing = (key, k) => COVERED.includes(key) ? { [key]: k, costume: 'none' } : key === 'face' && FACES[k].x != null ? { face: k, faceX: FACES[k].x, faceY: FACES[k].y } : { [key]: k };
 // Messages about an item go right under its row
 function shopSay(key, msg) {
   const el = $('shopHint');
@@ -89,7 +93,7 @@ function renderChoices(key) {
     b.textContent = !forSale ? o.label : trying && afford ? 'Buy now? \u{1FA99}' + o.cost : o.label + ' \u{1FA99}' + o.cost;
     b.title = forSale ? o.label + ': ' + o.cost + ' coins' : o.label;
     if (forSale) b.classList.add(!afford ? 'locked' : trying ? 'buy' : 'forSale');
-    setOn(b, look[key] === k);
+    setOn(b, look[key] === k && !(COVERED.includes(key) && look.costume !== 'none'));
     b.addEventListener('click', () => {
       b.blur();
       if (forSale && !(trying && afford)) {
@@ -223,6 +227,7 @@ function refreshCustom() {
   $('hearBtn').disabled = !shout;
   $('recBtn').innerHTML = shout ? '&#9679; Again' : '&#9679; Record';
   for (const k of ['size', 'wings', 'wingCol', 'hat', 'face', 'cape', 'trail']) renderChoices(k);
+  renderCostumes();
   for (const k of Object.keys(EXTRAS)) renderExtras(k);
   renderUmbrellas();
   extraSay('Get a boost for your next game. Extras only last one game!');
@@ -301,6 +306,7 @@ async function showResults() {
   showScreen('results');
   $('resTitle').textContent = 'You scored ' + r.score + '!' + (r.newBest ? ' New best!' : '');
   const el = $('resList');
+  tellNews();   // if the rewards came back before this screen did
   const sayRank = rank => {
     $('resRank').textContent = rank === 1 ? '\u{1F3C6} Top of the ' + DIFFS[r.level].name + ' leaderboard!'
       : rank && rank <= BOARD_SIZE ? 'Number ' + rank + ' on ' + DIFFS[r.level].name + '!'

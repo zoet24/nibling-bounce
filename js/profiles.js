@@ -71,6 +71,9 @@ async function selectProfile(p) {
   face = f;
   renderPlayers();
   refreshCustom();
+  closePrize(true);
+  owed = countLeft = 0;
+  checkPrizes();
 }
 
 async function addPlayer() {
@@ -132,6 +135,7 @@ function gameOver(sc, coinsGot, isBest) {
   queueScore(profile, entry, level, playT);
   saveProfile();
   lastResult.online = onlineBoard(level, entry.id);   // sends the score, then finds where it came
+  lastResult.online.then(checkPrizes);
 }
 
 // ---------- Who's playing: the chips on the start screen ----------

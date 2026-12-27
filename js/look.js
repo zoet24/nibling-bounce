@@ -13,6 +13,7 @@ const LOOK_DEFAULT = {
   faceY: 0.3,
   cape: "none",
   trail: "none",
+  costume: "none",
 };
 let look = { ...LOOK_DEFAULT };
 
@@ -123,6 +124,18 @@ const TRAILS = {
   bubbles: { label: "Bubbles", name: "Bubble", cost: 200 },
   rainbow: { label: "Rainbow", cost: 800 },
 };
+// Costumes can't be bought. Each is only for whoever is top of a leaderboard, and covers the hat, cape and trail.
+const COSTUMES = {
+  none: { label: "None" },
+  unicorn: { label: "Unicorn", top: "today", how: "top of Today" },
+  dragon: { label: "Dragon", top: "all", how: "top of All time" },
+};
+// A look as it's drawn: a costume takes the place of what it covers
+const dressed = (L) =>
+  L.costume && L.costume !== "none"
+    ? { ...L, hat: L.costume, cape: L.costume, trail: L.costume }
+    : L;
+
 const LOOK_OPTS = {
   size: SIZES,
   wings: WINGS,
@@ -139,6 +152,8 @@ const lookWings = () => WINGS[look.wings] || WINGS.medium;
 // All of these draw in the face's own coordinates: the centre of the face is 0, 0 and its radius is R.
 
 function drawCape(L, flapT) {
+  if (L.costume === "unicorn") return drawMane();
+  if (L.costume === "dragon") return drawDragonTail(flapT);
   const c = CAPES[L.cape];
   if (!c || !c.col) return;
   // The cape streams out behind, rippling as you fly
@@ -168,6 +183,211 @@ function drawCape(L, flapT) {
   ctx.lineWidth = 2;
   ctx.strokeStyle = c.lining;
   ctx.stroke();
+}
+
+// Fills and outlines whatever has just been traced
+function inked(fill, width = 1.5) {
+  ctx.fillStyle = fill;
+  ctx.fill();
+  ctx.lineWidth = width;
+  ctx.strokeStyle = OUT;
+  ctx.stroke();
+}
+
+// The unicorn: a rainbow mane streaming out behind, with ears and a golden horn on top
+function drawMane() {
+  const lock = (i, x0, y0, x1, y1, w) => {
+    const wave = Math.sin(t * 7 - i * 0.8) * 3;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 - w);
+    ctx.bezierCurveTo(x0 - 10, y0 - w - 4 + wave, x1 + 12, y1 - w + 3 - wave, x1, y1 + wave);
+    ctx.bezierCurveTo(x1 + 10, y1 + w + 3 - wave, x0 - 6, y0 + w + 2 + wave, x0 + 4, y0 + w);
+    ctx.closePath();
+    inked(RAINBOW[i]);
+  };
+  for (let i = 5; i >= 0; i--) lock(i, -4 - i * 0.8, -15 + i * 5.4, -37 + Math.abs(i - 2) * 1.5, -17 + i * 7, 4.5);
+}
+function drawUnicornHead() {
+  // Ears
+  for (const s of [-1, 1]) {
+    ctx.save();
+    ctx.translate(s * 11, -R + 4);
+    ctx.rotate(s * 0.45);
+    ctx.beginPath();
+    ctx.moveTo(-4.5, 1);
+    ctx.quadraticCurveTo(-5, -8, 0, -12);
+    ctx.quadraticCurveTo(5, -8, 4.5, 1);
+    ctx.closePath();
+    inked("#ffffff");
+    ctx.beginPath();
+    ctx.moveTo(-2, 0);
+    ctx.quadraticCurveTo(-2.5, -5, 0, -8);
+    ctx.quadraticCurveTo(2.5, -5, 2, 0);
+    ctx.fillStyle = "#ff9ecb";
+    ctx.fill();
+    ctx.restore();
+  }
+  // Horn, with a twist round it
+  ctx.save();
+  ctx.translate(2, -R + 2);
+  ctx.rotate(0.18);
+  const horn = () => {
+    ctx.beginPath();
+    ctx.moveTo(-5, 0);
+    ctx.lineTo(0, -23);
+    ctx.lineTo(5, 0);
+    ctx.closePath();
+  };
+  horn();
+  inked("#ffcc33");
+  ctx.save();
+  horn();
+  ctx.clip();
+  ctx.strokeStyle = "#fff3a8";
+  ctx.lineWidth = 1.8;
+  for (let i = 0; i < 5; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-6, -1 - i * 4.5);
+    ctx.lineTo(6, -5 - i * 4.5);
+    ctx.stroke();
+  }
+  ctx.restore();
+  horn();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = OUT;
+  ctx.stroke();
+  ctx.restore();
+  // A fringe across the forehead
+  [
+    [-9, "#b48cff"],
+    [-4, "#2fb4ff"],
+    [1, "#ff8ac2"],
+  ].forEach(([x, col], i) => {
+    ctx.beginPath();
+    ctx.moveTo(x + 5, -R + 1);
+    ctx.quadraticCurveTo(x - 4, -R - 3 + i, x - 4, -R + 9 - i * 1.5);
+    ctx.quadraticCurveTo(x + 2, -R + 7, x + 5, -R + 1);
+    ctx.closePath();
+    inked(col, 1.2);
+  });
+}
+
+// The dragon: a spiky tail behind, big scaly wings, and horns with a crest on top
+const DRAGON = { skin: "#2fae5a", dark: "#1d7f40", belly: "#ffe27a", wing: "#ff6b3d", horn: "#fff3d0" };
+function drawDragonTail(flapT) {
+  const w = Math.sin(t * 6) * 4,
+    lift = flapT > 0 ? -3 : 0;
+  const tip = [-R * 2.05, -R * 0.35 + w + lift];
+  // Spikes along the top of the tail
+  for (const [x, y] of [
+    [-19, 5],
+    [-25, 6.5],
+    [-31, 5],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(x + 4, y + 2 + w * 0.3);
+    ctx.lineTo(x - 2, y - 6 + w * 0.4);
+    ctx.lineTo(x - 4, y + 2 + w * 0.4);
+    ctx.closePath();
+    inked(DRAGON.belly, 1.2);
+  }
+  ctx.beginPath();
+  ctx.moveTo(-R * 0.6, R * 0.3);
+  ctx.bezierCurveTo(-R * 1.3, R * 0.55, -R * 1.9, R * 0.5 + w * 0.5, tip[0], tip[1]);
+  ctx.bezierCurveTo(-R * 2.15, R * 0.9 + w * 0.5, -R * 1.2, R * 1.25, -R * 0.1, R * 0.95);
+  ctx.closePath();
+  inked(DRAGON.skin);
+  // The arrow on the end
+  ctx.beginPath();
+  ctx.moveTo(tip[0] + 1, tip[1] - 9);
+  ctx.lineTo(tip[0] + 6, tip[1] + 3);
+  ctx.lineTo(tip[0], tip[1] + 1);
+  ctx.lineTo(tip[0] - 5, tip[1] + 4);
+  ctx.closePath();
+  inked(DRAGON.wing);
+}
+function drawDragonWing(angle, L) {
+  const w = WINGS[L.wings] || WINGS.medium,
+    size = w.draw * 1.2;
+  ctx.save();
+  ctx.translate(R - 4, -1);
+  ctx.rotate(angle);
+  ctx.scale(size, size);
+  // The skin stretches between three bony fingers. It takes the player's wing colour, unless that's plain white.
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(5, -14, 14, -17);
+  ctx.quadraticCurveTo(15, -11, 20, -9);
+  ctx.quadraticCurveTo(15, -6, 17, 0);
+  ctx.quadraticCurveTo(11, -1, 9, 5);
+  ctx.quadraticCurveTo(5, 2, 0, 4);
+  ctx.closePath();
+  inked(L.wingCol && L.wingCol !== "#ffffff" ? L.wingCol : DRAGON.wing, 1.5 / size);
+  ctx.lineWidth = 1.8;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = DRAGON.dark;
+  for (const [x, y] of [
+    [13, -15.5],
+    [18, -8.8],
+    [15.5, -0.8],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(1, 0);
+    ctx.quadraticCurveTo(x * 0.45, y * 0.75 - 2, x, y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawDragonHead() {
+  // A crest of spikes between the horns
+  for (const [x, h] of [
+    [-6, 8],
+    [6, 8],
+    [0, 12],
+  ]) {
+    ctx.beginPath();
+    ctx.moveTo(x - 4.5, -R + 3);
+    ctx.lineTo(x - 1, -R - h);
+    ctx.lineTo(x + 4.5, -R + 3);
+    ctx.closePath();
+    inked(DRAGON.belly);
+  }
+  // Horns, curving up and out
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(s * 7, -R + 3);
+    ctx.quadraticCurveTo(s * 11, -R - 10, s * 20, -R - 15);
+    ctx.quadraticCurveTo(s * 20, -R - 3, s * 14, -R + 8);
+    ctx.closePath();
+    inked(DRAGON.horn);
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(s * 11, -R - 3);
+    ctx.lineTo(s * 16.5, -R);
+    ctx.moveTo(s * 14, -R - 8);
+    ctx.lineTo(s * 18.5, -R - 6);
+    ctx.stroke();
+  }
+  // A scaly cap that holds it all on
+  ctx.beginPath();
+  ctx.arc(0, 0, R + 0.5, Math.PI * 1.21, Math.PI * 1.79);
+  ctx.quadraticCurveTo(7, -R + 9, 0, -R + 12);
+  ctx.quadraticCurveTo(-7, -R + 9, -R * 0.79, -R * 0.62);
+  ctx.closePath();
+  inked(DRAGON.skin);
+  ctx.strokeStyle = DRAGON.dark;
+  ctx.lineWidth = 1.1;
+  for (const [x, y] of [
+    [-7, -13],
+    [0, -14.5],
+    [7, -13],
+    [-3.5, -10],
+    [3.5, -10],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(x, y, 2.2, 0.15, Math.PI - 0.15);
+    ctx.stroke();
+  }
 }
 
 function drawHat(L) {
@@ -221,6 +441,10 @@ function drawHat(L) {
     ell(0, y - 2, 2.5, 2.5, "#e0384a");
     ell(-7, y - 1, 1.8, 1.8, "#2f86c9");
     ell(7, y - 1, 1.8, 1.8, "#5fe07a");
+  } else if (L.hat === "unicorn") {
+    drawUnicornHead();
+  } else if (L.hat === "dragon") {
+    drawDragonHead();
   } else if (L.hat === "bow") {
     ctx.save();
     ctx.translate(9, y + 4);
@@ -314,9 +538,10 @@ const RAINBOW = [
 let trailT = 0;
 
 function emitTrail(dt, x, y, r, drift) {
-  if (look.trail === "none") return;
+  const trail = dressed(look).trail;
+  if (trail === "none") return;
   trailT -= dt;
-  if (look.trail === "rainbow") {
+  if (trail === "rainbow") {
     // A ribbon of six colour stripes, refreshed every frame
     const h = (r * 1.1) / 6;
     for (let i = 0; i < 6; i++) {
@@ -336,7 +561,37 @@ function emitTrail(dt, x, y, r, drift) {
     return;
   }
   if (trailT > 0) return;
-  if (look.trail === "sparkles") {
+  if (trail === "unicorn") {
+    // Bright stars in every colour of the mane
+    trailT = 0.03;
+    particles.push({
+      x: x - r * (1 + Math.random() * 0.8),
+      y: y + (Math.random() - 0.5) * r * 2,
+      vx: -drift - 10,
+      vy: (Math.random() - 0.5) * 40,
+      g: 0,
+      life: 0.9,
+      max: 0.9,
+      c: Math.random() < 0.3 ? "#ffffff" : RAINBOW[(Math.random() * 6) | 0],
+      s: 2 + Math.random() * 3.5,
+      shape: "star",
+    });
+  } else if (trail === "dragon") {
+    // Flames that rise and cool from yellow to red
+    trailT = 0.018;
+    const hot = Math.random();
+    particles.push({
+      x: x - r * (1.3 + Math.random() * 0.5),
+      y: y + (Math.random() - 0.3) * r * 1.1,
+      vx: -drift - 30,
+      vy: (Math.random() - 0.5) * 30,
+      g: -90,
+      life: 0.35 + hot * 0.3,
+      max: 0.65,
+      c: hot > 0.66 ? "#ffe066" : hot > 0.33 ? "#ff9a1a" : "#ff3b1a",
+      s: 3 + hot * 4,
+    });
+  } else if (trail === "sparkles") {
     trailT = 0.05;
     particles.push({
       x: x - r * 0.7,
@@ -350,7 +605,7 @@ function emitTrail(dt, x, y, r, drift) {
       s: 2 + Math.random() * 2,
       shape: "star",
     });
-  } else if (look.trail === "bubbles") {
+  } else if (trail === "bubbles") {
     trailT = 0.11;
     particles.push({
       x: x - r * 0.7,

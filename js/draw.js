@@ -193,6 +193,7 @@ function drawItems() {
 // A small cartoon wing on the right side of the face. Mirror it for the left.
 // Its size and colour come from the player's chosen wings.
 function drawWing(angle, L) {
+  if (L.costume === 'dragon') { drawDragonWing(angle, L); return; }
   const w = WINGS[L.wings] || WINGS.medium;
   ctx.save();
   ctx.translate(R - 4, -1);
@@ -244,7 +245,7 @@ function faceHalf(top, h, L) {
 
 // An umbrella held low over the head, covering the top of the hat. It's only for show: it can't bump into the blocks.
 // The stick goes behind the head and the top in front of the hat, so they're drawn one at a time.
-const UMBRELLA_Y = { none: -21, bow: -21, crown: -27, tophat: -30, party: -31 };   // the bottom edge of the top
+const UMBRELLA_Y = { none: -21, bow: -21, crown: -27, tophat: -30, party: -31, unicorn: -33, dragon: -28 };   // the bottom edge of the top
 function drawUmbrella(kind, part, hat) {
   const { r, cols } = UMBRELLAS[kind], sturdy = kind === 'sturdy', top = UMBRELLA_Y[hat];
   ctx.save();
@@ -294,6 +295,7 @@ function drawLostUmbrella() {
 }
 
 function drawHero(h = hero, L = look) {
+  L = dressed(L);
   const d = h.squish, a = h.mouth;
   ctx.save();
   ctx.translate(h.x, h.y);
@@ -336,7 +338,7 @@ function drawHero(h = hero, L = look) {
 // Coins and hearts are always in the top left corner and the best score in the top right: on the start screen and during a game.
 // The coins are all the player has to spend, so they go up as you collect more. After a crash they've already been added.
 function drawCounter(count) {
-  const purse = String(coinsHave() + (state === 'ready' || state === 'play' ? coinCount : 0));
+  const purse = String(Math.max(0, coinsHave() - uncounted()) + (state === 'ready' || state === 'play' ? coinCount : 0));
   drawCoin(14, 14);
   text(purse, 25, 14, 13, '#ffcc33', 'left');
   const x = 39 + Math.max(3, purse.length) * 8;
@@ -443,6 +445,8 @@ function draw() {
     if (p.shape === 'star') {
       ctx.fillStyle = p.c;
       ctx.fillRect(p.x - p.s, p.y - 0.5, p.s * 2, 1); ctx.fillRect(p.x - 0.5, p.y - p.s, 1, p.s * 2);
+    } else if (p.shape === 'puff') {
+      ell(p.x, p.y, p.s, p.s, p.c);
     } else if (p.shape === 'bubble') {
       ctx.strokeStyle = p.c; ctx.lineWidth = 0.8;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.stroke();

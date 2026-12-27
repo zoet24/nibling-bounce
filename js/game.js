@@ -154,8 +154,11 @@ let coinRun = 0, lastCoinDist = 0;
 function coinSound() {
   coinRun = dist - lastCoinDist > COIN_BREAK ? 0 : coinRun + 1;
   lastCoinDist = dist;
-  // Each coin plays its own note, then one two steps higher
-  const i = Math.min(coinRun, COIN_TOP), key = keyShift();
+  coinDing(coinRun, keyShift());
+}
+// The sound of one coin in a run: its own note, then one two steps higher
+function coinDing(run, key = 0) {
+  const i = Math.min(run, COIN_TOP);
   tone(mtof(COIN_SCALE[i] + key), 0.05, 'square', 0.06);
   tone(mtof(COIN_SCALE[i + 2] + key), 0.09, 'square', 0.06, null, 0.05);
 }
@@ -417,6 +420,12 @@ function flap() {
   // The shout comes on the first flap and every 5th after it, or every flap with a chilli
   const turn = flapCount++ % voice().every === 0;
   if (turn && !(fx.chilli > 0)) playShout(FLAP_SHOUT);   // the chilli has its own non-stop shout
+  if (look.costume === 'dragon') for (let i = 0; i < 4; i++) {
+    // Puffs of smoke from the dragon's mouth
+    const s = (3 + Math.random() * 3) * hero.size;
+    particles.push({ x: hero.x + R * hero.size, y: hero.y + (4 + Math.random() * 4) * hero.size, vx: 20 + Math.random() * 40, vy: -12 - Math.random() * 20,
+      g: -30, life: 0.7, max: 0.9, c: Math.random() < 0.5 ? '#8a8a98' : '#c4c4d0', s, shape: 'puff' });
+  }
   for (let i = 0; i < 3; i++) {
     particles.push({ x: hero.x - R + Math.random() * 2 * R, y: hero.y + 6 * dir, vx: -30 - Math.random() * 40, vy: (30 + Math.random() * 40) * dir,
       g: 60 * dir, life: 0.5, max: 0.5, c: '#ffffff', s: 2 });
@@ -624,6 +633,7 @@ function update(dt) {
   updateSmoke(dt);
   updateStorm(dt);
   updateLostUmbrella(dt);
+  countOwed(dt);
   const sizeWant = pick('burger', [1, 1.45, 1.7, 1.9]) * pick('broccoli', [1, 0.62, 0.48, 0.38]) * lookSize().scale;
   const speedWant = pick('burger', [1, 0.72, 0.62, 0.55]) * pick('broccoli', [1, 1.35, 1.55, 1.75]) * pick('chilli', [1, 1.6, 1.85, 2.1]);
   hero.size += (sizeWant - hero.size) * Math.min(1, dt * 6);
