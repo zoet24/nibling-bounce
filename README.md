@@ -38,7 +38,7 @@ Extra hearts and shields cost 100 coins for the first, 200 for the second and 30
 
 Sizes, wings and wing colours are always free, because they change how you fly rather than how you look.
 
-The top left of the start screen shows the player's coins to spend and how many hearts they'll start with, and the top right shows their best score on the chosen level. They change as you switch player, level or size, and they stay in the same places during a game, with your score under the best. The music plays on the start screen too, after your first tap or key press. The speedometer in the bottom left corner shows how fast you'll start, and the scenery moves at that speed. During a game it follows your real speed, shaking when you go really fast and smoking when you eat a chilli.
+The top left of the start screen shows the player's coins to spend and how many hearts they'll start with, and the top right shows their best score on the chosen level. They change as you switch player, level or size, and they stay in the same places during a game, with your score under the best. The music plays on the start screen too, after your first tap or key press. The speedometer in the bottom left corner shows how fast you'll start, and the scenery moves at that speed. It starts between 15 and 30 mph, depending on the level, size and wings. During a game it follows your real speed, building slowly at first, shaking when you go really fast and smoking when you eat a chilli.
 
 ## Accessibility
 
@@ -66,9 +66,11 @@ There are no accounts. A player lives on one device, so playing on another devic
 | Points | x1 | x2 | x3 |
 | Coins to spend, for each coin you grab | 1 | 2 | 3 |
 | Gaps | Widest | Middle | Tightest |
-| Speed-up per coin cloud | 6% | 8% | 10% |
+| Speed-up per coin cloud, up to 1.9 times the starting speed | 6% | 8% | 6.5% |
+| Speed-up per coin cloud after that | 1% | 1.2% | 1.4% |
+| Gaps are at their tightest after about | 2 minutes | 1.5 minutes | 2 minutes |
 
-Some columns have a wide safe gap and a tight gap full of coins. Every ninth column is open sky with a cloud of coins. After each coin cloud the game shifts up a gear: the blocks, the scenery and the music all get faster, up to 1.9 times the starting speed.
+Some columns have a wide safe gap and a tight gap full of coins. Every ninth column is open sky with a cloud of coins. After each coin cloud the game shifts up a gear: the blocks, the scenery and the music all get faster. The speed builds to 1.9 times where it started, in about 4 minutes on Easy and 2.5 on Medium and Hard. After that it keeps creeping up for as long as you last, so the game never stops getting harder. The gaps stop shrinking once they're at their tightest, so there's always room to get through, and the music stops speeding up so you can still hear it calm down after a storm.
 
 After a crash you see your score and the leaderboard, then go back to the start screen so the next player can take a turn.
 
@@ -97,9 +99,9 @@ Power-ups stack. Eat the same thing again while it is still working and the effe
 
 ## Storms
 
-The first storm comes 30 to 45 seconds into a game. Each one lasts 10 to 20 seconds, with a rumble of thunder and a darker sky about 3 seconds before. Rain pours, lightning flashes, the music goes wild, the blocks shake and there's a snack in every gap.
+The first storm comes 30 to 45 seconds into a game. It lasts 10 to 20 seconds, with a rumble of thunder and a darker sky about 3 seconds before. Rain pours, lightning flashes, the music goes wild, the blocks shake and there's a snack in every gap.
 
-Gusts of wind blow you up, down, left and right, and arrows show which way. Big wings halve the push, small wings make it stronger, and an anvil blocks it. Get through a storm and you earn bonus coins to spend.
+Gusts of wind blow you up, down, left and right, and arrows show which way. Big wings halve the push, small wings make it stronger, and an anvil blocks it. Every storm is a bit windier and longer than the last. The first few grow the most, then it slows down. Get through a storm and you earn bonus coins to spend.
 
 An umbrella from the Extras tab halves the push for one game. You can carry one at a time, held over your head, and it doesn't make you any easier to hit.
 
@@ -109,6 +111,7 @@ An umbrella from the Extras tab halves the push for one game. You can carry one 
 | | Easy | Medium | Hard |
 |---|---|---|---|
 | Calm between storms | 45 to 70 seconds | 35 to 55 seconds | 25 to 40 seconds |
+| Most a storm can grow | 30% windier, 5 seconds longer | 50% windier, 8 seconds longer | 60% windier, 10 seconds longer |
 | Gust strength | Gentle | Strong | Fierce |
 | Coins for surviving | 5 | 10 | 15 |
 

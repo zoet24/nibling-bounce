@@ -67,25 +67,31 @@ function randomPower() {
 //   gap0 / gapMin: gap size at the start / at its tightest, reached after rampDist of flying
 //   space: extra distance between columns   twoGap: chance a column has a second, tighter gap
 //   gearUp: how much faster the game gets at each coin cloud (0.08 is 8% faster each time)
+//   creep: the same, once it's 1.9 times the starting speed. It's much smaller, but it never stops
 //   moveAfter: seconds of play before new columns start sliding up and down (0 is never)
 //   moveMax: how far they end up sliding each way, once fully built up
 //   calm: shortest and longest wait between storms, in seconds   gust: how fast storms blow you up or down, in game pixels a second
 //   sway: how far they blow you left or right, in game pixels
+//   grow: how much windier storms get in the end (0.5 is half as windy again)   longer: how many seconds longer they get in the end
 const DIFFS = {
-  easy:   { name: 'Easy',   hearts: 4, mult: 1, gravity: 850,  flap: -275, maxFall: 340, speed0: 100, gearUp: 0.06,
+  easy:   { name: 'Easy',   hearts: 4, mult: 1, gravity: 850,  flap: -275, maxFall: 340, speed0: 100, gearUp: 0.06, creep: 0.01,
             gap0: 138, gapMin: 112, rampDist: 14000, space: 165, twoGap: 0.35, moveAfter: 0, moveMax: 0,
-            calm: [45, 70], gust: 45, sway: 24 },
-  medium: { name: 'Medium', hearts: 3, mult: 2, gravity: 1000, flap: -290, maxFall: 400, speed0: 108, gearUp: 0.08,
+            calm: [45, 70], gust: 45, sway: 24, grow: 0.3, longer: 5 },
+  medium: { name: 'Medium', hearts: 3, mult: 2, gravity: 1000, flap: -290, maxFall: 400, speed0: 108, gearUp: 0.08, creep: 0.012,
             gap0: 120, gapMin: 94,  rampDist: 11000, space: 140, twoGap: 0.3, moveAfter: 120, moveMax: 26,
-            calm: [35, 55], gust: 60, sway: 32 },
-  hard:   { name: 'Hard',   hearts: 2, mult: 3, gravity: 1100, flap: -300, maxFall: 430, speed0: 115, gearUp: 0.1,
-            gap0: 108, gapMin: 80,  rampDist: 8000,  space: 125, twoGap: 0.2, moveAfter: 60, moveMax: 34,
-            calm: [25, 40], gust: 66, sway: 36 },
+            calm: [35, 55], gust: 60, sway: 32, grow: 0.5, longer: 8 },
+  hard:   { name: 'Hard',   hearts: 2, mult: 3, gravity: 1100, flap: -300, maxFall: 430, speed0: 115, gearUp: 0.065, creep: 0.014,
+            gap0: 108, gapMin: 80,  rampDist: 17000, space: 125, twoGap: 0.2, moveAfter: 60, moveMax: 34,
+            calm: [25, 40], gust: 66, sway: 36, grow: 0.6, longer: 10 },
 };
-// gear counts the coin clouds passed. Each one makes the game, the scenery and the music faster,
-// up to 1.9 times the starting speed.
+// gear counts the coin clouds passed. Each one makes the game, the scenery and the music faster.
+// The speed climbs to 1.9 times where it started, then keeps creeping up for as long as you last.
 let gear = 0, baseSpeed = 100;
-const gearFactor = () => Math.min(1.9, 1 + D.gearUp * gear);
+const BUILD_TOP = 1.9;
+const gearFactor = () => {
+  const g = (BUILD_TOP - 1) / D.gearUp;   // how many clouds the main build-up takes
+  return 1 + D.gearUp * Math.min(gear, g) + D.creep * Math.max(0, gear - g);
+};
 let diff = DIFFS[store.get('nibling-bounce-diff')] ? store.get('nibling-bounce-diff') : 'easy';
 let D = DIFFS[diff];
 
@@ -171,7 +177,7 @@ function reset() {
   speed = baseSpeed = startSpeed(); gear = 0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0;
   hearts = startHearts(); heartLimit = MAX_HEARTS + extraCount('hearts');
   spawnIn = 200; columns = []; coins = []; items = []; particles = []; popups = [];
-  storm = 0; stormIn = STORM_TEST || between(STORM_FIRST); stormWarned = false; flash = 0;
+  storm = stormCount = 0; stormIn = STORM_TEST || between(STORM_FIRST); stormWarned = false; flash = 0;
   gust = null; gustIn = 0; windX = windY = sway = 0;
   umbrella = umbrellaOwned(); umbrellaStorms = 0; lostUmbrella = null;
   lastMilestone = 0; newBest = false; shake = 0; lastGapY = 120; colCount = 0; invuln = 0;
@@ -220,12 +226,15 @@ const flipped = () => n('icecream') % 2 === 1;   // a second ice cream turns you
 
 // ---------- Storm ----------
 // The first storm comes 30 to 45 seconds into a game, and the rest after a random calm spell (shorter on harder levels).
-// Each lasts 10 to 20 seconds: dark sky, rain, lightning, wild music, a snack in every gap, and gusts that push you about.
+// Each lasts 10 to 20 seconds, and later ones a bit longer: dark sky, rain, lightning, wild music, a snack in every gap, and gusts that push you about.
 // The sky darkens a few seconds before, and flying through to the end earns bonus coins.
 const STORM_FIRST = [30, 45], STORM_TIME = [10, 20], STORM_WARN = 3, STORM_COINS = 5;
 const between = ([a, b]) => a + Math.random() * (b - a);
 // For testing: http://localhost:8765/?storm=5 brings the first storm after 5 seconds. Only works on localhost.
 const STORM_TEST = location.hostname === 'localhost' ? +new URLSearchParams(location.search).get('storm') || 0 : 0;
+// Every storm is a bit windier and longer than the last. The first few grow the most, so they never get impossible.
+let stormCount = 0;
+const stormGrowth = () => 1 - Math.exp(-Math.max(0, stormCount - 1) / 5);   // 0 in the first storm, heading for 1
 let storm = 0, stormIn = 30, stormWarned = false, stormV = 0, flash = 0, boltX = 0, nextBolt = 0;
 
 // Gusts blow in any direction, building and fading over about a second, with a short lull between them.
@@ -281,15 +290,16 @@ function updateLostUmbrella(dt) {
 }
 // The wind moves you directly, not through your falling speed, because every flap resets that and would cancel it
 function blowHero(dt) {
-  hero.y += windY * D.gust * windHold() * dt;
-  sway += (windX * D.sway * windHold() - sway) * Math.min(1, dt * 6);
+  hero.y += windY * D.gust * (1 + D.grow * stormGrowth()) * windHold() * dt;
+  sway += (windX * D.sway * (1 + D.grow * stormGrowth()) * windHold() - sway) * Math.min(1, dt * 6);
   hero.x = HERO_X + sway;
 }
 
 const raindrops = Array.from({ length: 90 }, () => ({ x: Math.random() * MAX_W, y: Math.random() * 270, v: 260 + Math.random() * 120 }));
 
 function startStorm() {
-  storm = between(STORM_TIME); nextBolt = 0.6; gust = null; gustIn = 0.8;
+  stormCount++;
+  storm = between(STORM_TIME) + D.longer * stormGrowth(); nextBolt = 0.6; gust = null; gustIn = 0.8;
   popups.push({ text: 'STORM!', x: W / 2, y: 70, life: 1.6, color: '#c9d6ff', size: 26 });
   thunder(0.5);
 }
@@ -509,10 +519,8 @@ function spawn() {
     if (Math.random() < (storm > 0 ? 1 : 0.6)) items.push({ x: x0 + n * 22 + 20, base: lastGapY, kind: randomPower(), ph: 0 });
     gear++;
     popups.push({ text: 'COIN CLOUD!', x: W / 2, y: 60, life: 1.4, color: '#ffcc33', size: 16 });
-    if (gearFactor() < 1.9 || gear === Math.ceil(0.9 / D.gearUp)) {
-      popups.push({ text: 'SPEED UP!', x: W / 2, y: 80, life: 1.4, color: '#ff6b6b', size: 14 });
-      tone(523, 0.08, 'square', 0.08); tone(659, 0.08, 'square', 0.08, null, 0.08); tone(784, 0.15, 'square', 0.08, null, 0.16);
-    }
+    popups.push({ text: 'SPEED UP!', x: W / 2, y: 80, life: 1.4, color: '#ff6b6b', size: 14 });
+    tone(523, 0.08, 'square', 0.08); tone(659, 0.08, 'square', 0.08, null, 0.08); tone(784, 0.15, 'square', 0.08, null, 0.16);
     spawnIn = n * 22 + 120 + D.space;
     return;
   }

@@ -344,8 +344,10 @@ function drawCounter(count) {
   text('BEST ' + String(best).padStart(5, '0'), W - 8, 14, 13, '#ffe27a', 'right');
 }
 
-// A speedometer on the sand in the bottom left corner. The mph is made up, but it's half the game's real speed.
-const DIAL_MAX = 120, DIAL_ZONES = [[0, 60, '#5fe07a'], [60, 90, '#ffcc33'], [90, 120, '#ff5a5a']];
+// A speedometer on the sand in the bottom left corner. The mph is made up from the game's real speed.
+// It starts at 15 to 30, depending on your settings, and climbs faster the faster you go, so the exciting numbers come later.
+const mphOf = v => 20.5 * Math.pow(Math.max(0, v) / 100, 1.7);
+const DIAL_MAX = 160, DIAL_ZONES = [[0, 60, '#5fe07a'], [60, 100, '#ffcc33'], [100, 160, '#ff5a5a']];
 const DIAL_X = 30, DIAL_Y = 264, DIAL_SIZE = 0.75;
 const SHAKE_FROM = 65, SHAKE_FULL = 150;   // mph where the dial starts to shake, and where it shakes the most
 let smoke = [], smokeT = 0;
@@ -368,7 +370,7 @@ function drawSpeedo() {
     ell(p.x, p.y, p.s, p.s, p.c);
   }
   ctx.globalAlpha = 1;
-  const x = 0, y = 0, r = 29, real = dialSpeed / 2, red = real >= 90;
+  const x = 0, y = 0, r = 29, real = mphOf(dialSpeed), red = real >= DIAL_ZONES[2][0];
   ctx.save();
   ctx.translate(DIAL_X, DIAL_Y); ctx.scale(DIAL_SIZE, DIAL_SIZE);
   if (real > SHAKE_FROM && !calm()) {

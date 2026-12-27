@@ -20,9 +20,10 @@ const MOTIF_B = [3, -1, 2, 1, -1, 2, -1, 0, 4, -1, 3, -1, 2, 1, 0, -1];
 
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 // Both step up at each coin cloud along with the game's speed
-// A storm pushes both right up while it lasts. Without one the wildness stops at 0.4, so it always calms down again after
+// A storm pushes both right up while it lasts. Without one the wildness stops at 0.4, so it always calms down again after.
+// The speed-up stops at BUILD_TOP for the same reason, though the game keeps getting faster.
 const chaos = () => Math.min(0.4, gear * 0.06) + (storm > 0 ? 0.6 : 0);
-const bpm = () => Math.min(280, 118 * gearFactor() * speedMul * (storm > 0 ? 1.25 : 1));
+const bpm = () => Math.min(280, 118 * Math.min(BUILD_TOP, gearFactor()) * speedMul * (storm > 0 ? 1.25 : 1));
 
 // How many semitones the key has crept up
 const keyShift = () => Math.floor(chaos() * 4);
