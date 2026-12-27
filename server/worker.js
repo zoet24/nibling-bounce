@@ -1,11 +1,12 @@
 // The online leaderboard for Nibling Bounce: a Cloudflare Worker with a D1 database.
-// It keeps each player's name, small photo and scores (with the level, date, size and wings), and nothing else.
+// It keeps each player's name, small photo and scores (with the level, date, size, wings and outfit), and nothing else.
 //
 // Every request is a POST with JSON in the body:
-//   /scores  { key, name, thumb, scores: [{ id, level, score, secs, date, size, wings }] }   adds scores
+//   /scores  { key, name, thumb, scores: [{ id, level, score, secs, date, size, wings, outfit }] }   adds scores
 //   /player  { key, name, thumb }   updates a player's name and photo
 //   /delete  { key }                removes a player and all their scores
 //   /board   { key, level, id }     the top 10, plus where you rank (or where the score with that id does)
+//            level can also be all, or today with since: when today started for that player, in milliseconds
 // key is a secret made on the player's device. Whoever has it can change that player, so it's never sent back.
 
 const ORIGINS = ['https://zoet24.github.io', 'http://localhost:8765'];
@@ -37,6 +38,12 @@ const savePlayer = (db, pid, b) => db.prepare(
 
 const cleanKit = k => KIT.includes(k) ? k : null;
 
+// The outfit is only used to pick things to draw, so short plain words, a colour and two small numbers are all it can hold
+const word = w => typeof w === 'string' && /^[a-z]{1,16}$/.test(w) ? w : 'none';
+const spot = n => typeof n === 'number' && Math.abs(n) <= 1.5 ? Math.round(n * 100) / 100 : 0;
+const cleanOutfit = o => o && typeof o === 'object' ? JSON.stringify({ hat: word(o.hat), face: word(o.face), faceX: spot(o.faceX), faceY: spot(o.faceY),
+  cape: word(o.cape), wingCol: /^#[0-9a-f]{6}$/.test(o.wingCol) ? o.wingCol : '#ffffff' }) : null;
+
 const goodScore = s => s && typeof s.id === 'string' && /^[a-z0-9]{6,24}$/.test(s.id) && LEVELS.includes(s.level)
   && Number.isInteger(s.score) && s.score > 0 && s.score <= MAX_SCORE && s.secs > 0 && s.score <= s.secs * MAX_PER_SEC + 100;
 
@@ -47,8 +54,8 @@ const actions = {
     const good = b.scores.filter(goodScore), now = Date.now();
     if (!good.length) return { added: 0 };
     await db.batch([savePlayer(db, pid, b), ...good.map(s => db.prepare(
-      'INSERT INTO scores (id, pid, level, score, date, size, wings) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING')
-      .bind(s.id, pid, s.level, s.score, Number.isInteger(s.date) && s.date > 0 ? Math.min(s.date, now) : now, cleanKit(s.size), cleanKit(s.wings)))]);
+      'INSERT INTO scores (id, pid, level, score, date, size, wings, outfit) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING')
+      .bind(s.id, pid, s.level, s.score, Number.isInteger(s.date) && s.date > 0 ? Math.min(s.date, now) : now, cleanKit(s.size), cleanKit(s.wings), cleanOutfit(s.outfit)))]);
     return { added: good.length };
   },
 
@@ -68,19 +75,23 @@ const actions = {
   },
 
   async '/board'(db, b) {
-    check(b.level === 'all' || LEVELS.includes(b.level), 'level');
+    check(['all', 'today'].includes(b.level) || LEVELS.includes(b.level), 'level');
+    const today = b.level === 'today', now = Date.now();
+    check(!today || Number.isInteger(b.since), 'since');
     const pid = b.key ? await pidOf(b.key) : '';
-    const one = b.level !== 'all';   // one level, or all three together
-    const cols = 'SELECT s.id, s.score, s.level, s.date, s.size, s.wings, p.name, p.thumb FROM scores s JOIN players p ON p.pid = s.pid WHERE ';
+    // One level, everything since midnight, or everything. ?1 is what to match.
+    const match = today ? Math.max(now - 26 * 3600000, Math.min(b.since, now)) : b.level;
+    const cols = 'SELECT s.id, s.score, s.level, s.date, s.size, s.wings, s.outfit, p.name, p.thumb FROM scores s JOIN players p ON p.pid = s.pid WHERE ';
     const order = ' ORDER BY s.score DESC, s.date LIMIT ';
-    const lv = one ? 's.level = ?1' : '?1 = ?1';
+    const lv = today ? 's.date >= ?1' : b.level === 'all' ? '?1 = ?1' : 's.level = ?1';
     const [top, mine] = await db.batch([
-      db.prepare(cols + lv + order + TOP).bind(b.level),
+      db.prepare(cols + lv + order + TOP).bind(match),
       typeof b.id === 'string'
-        ? db.prepare(cols + lv + ' AND s.pid = ?2 AND s.id = ?3' + order + 1).bind(b.level, pid, b.id)
-        : db.prepare(cols + lv + ' AND s.pid = ?2' + order + 1).bind(b.level, pid),
+        ? db.prepare(cols + lv + ' AND s.pid = ?2 AND s.id = ?3' + order + 1).bind(match, pid, b.id)
+        : db.prepare(cols + lv + ' AND s.pid = ?2' + order + 1).bind(match, pid),
     ]);
-    const row = (r, rank) => ({ id: r.id, name: r.name, thumb: r.thumb, score: r.score, level: r.level, size: r.size, wings: r.wings, rank });
+    const row = (r, rank) => ({ id: r.id, name: r.name, thumb: r.thumb, score: r.score, level: r.level, size: r.size, wings: r.wings,
+      outfit: r.outfit ? JSON.parse(r.outfit) : null, rank });
     const rows = top.results.map((r, i) => row(r, i + 1));
     let me = null;
     const m = mine.results[0];
@@ -88,7 +99,7 @@ const actions = {
       me = rows.find(r => r.id === m.id);
       if (!me) {
         const above = await db.prepare('SELECT COUNT(*) AS n FROM scores s WHERE ' + lv + ' AND (s.score > ?2 OR (s.score = ?2 AND s.date < ?3))')
-          .bind(b.level, m.score, m.date).first('n');
+          .bind(match, m.score, m.date).first('n');
         me = row(m, Math.max(above, rows.length) + 1);
       }
     }

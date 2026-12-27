@@ -31,7 +31,7 @@ function queueScore(p, entry, level, secs) {
   if (!ONLINE_URL || !p) return;
   onlineKey(p);
   p.unsent = [...(p.unsent || []), { id: entry.id, level, score: entry.score, secs: Math.ceil(secs), date: entry.date,
-    size: entry.size, wings: entry.wings }];
+    size: entry.size, wings: entry.wings, outfit: entry.outfit }];
 }
 
 // Players deleted here still have to be removed online, even if that has to wait for a connection
@@ -71,10 +71,10 @@ async function sendWaiting() {
 }
 window.addEventListener('online', syncOnline);
 
-// Everyone's top 10 for a level, plus your row: your best, or the score with this id. Null if it can't be reached.
+// Everyone's top 10 for a level (or today, or all), plus your row: your best, or the score with this id. Null if it can't be reached.
 async function onlineBoard(level, id) {
   if (!ONLINE_URL) return null;
   const p = profile;
   if (!await syncOnline()) return null;   // your latest score has to be there first
-  try { return await postOnline('/board', { level, id: id || undefined, key: (p && p.onlineKey) || undefined }); } catch (e) { return null; }
+  try { return await postOnline('/board', { level, since: level === 'today' ? startOfToday() : undefined, id: id || undefined, key: (p && p.onlineKey) || undefined }); } catch (e) { return null; }
 }

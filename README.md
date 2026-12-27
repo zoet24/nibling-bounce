@@ -48,7 +48,7 @@ The top left of the start screen shows the player's coins to spend and how many 
 
 ## Leaderboard
 
-The Leaderboard button shows the top 10 scores for each level, from everyone who plays, with each player's face, name and the size and wings they flew with. The All time tab shows the best 10 scores from all three levels together, each labelled with the level it was played on. Your own best score is highlighted on every tab, and if it's outside the top 10 it shows as an extra row at the bottom with your rank. After each game you see your score and where it landed. Without a connection it shows the scores from that device instead, and new scores are sent next time there's a connection.
+The Leaderboard button shows the top 10 scores for each level, from everyone who plays, with each player's name, the size and wings they flew with, and a small picture of them in the outfit they wore for that score. Scores from before outfits were saved just show the face. The Today tab shows the best 10 scores since midnight on your device, and the All time tab shows the best 10 scores ever. Both cover all three levels together, with each score labelled with the level it was played on. Your own best score is highlighted on every tab, and if it's outside the top 10 it shows as an extra row at the bottom with your rank. After each game you see your score and where it landed. Without a connection it shows the scores from that device instead, and new scores are sent next time there's a connection.
 
 There are no accounts. A player lives on one device, so playing on another device means starting a new player.
 
@@ -114,7 +114,7 @@ An umbrella from the Extras tab halves the push for one game. You can carry one 
 
 ## Privacy
 
-Each player's name, small round photo and scores (with the level, date, size and wings) go on the online leaderboard, where anyone who opens the game can see them. Everything else stays in the browser on that device: the full-size photo, recordings, look, coins and items.
+Each player's name, small round photo and scores (with the level, date, size, wings and outfit) go on the online leaderboard, where anyone who opens the game can see them. Everything else stays in the browser on that device: the full-size photo, recordings, coins and items.
 
 Deleting a player in Customise also removes their name, photo and scores from the online leaderboard. Clearing the browser's site data deletes the players on that device but not their online scores, and the game can't remove those afterwards.
 
@@ -142,6 +142,7 @@ npx wrangler@4 dev --port 8787
 
 These work on the live database. Swap `--remote` for `--local` to try them on your computer's copy first.
 
+- Add the outfit column, once, to a database made before scores kept it: `npx wrangler@4 d1 execute nibling-bounce --remote --file add-outfit.sql`
 - Count players: `npx wrangler@4 d1 execute nibling-bounce --remote --command "SELECT COUNT(*) FROM players"`
 - Find a player: `npx wrangler@4 d1 execute nibling-bounce --remote --command "SELECT pid, name FROM players WHERE name = 'Biscuit'"`
 - Remove a player: `npx wrangler@4 d1 execute nibling-bounce --remote --command "DELETE FROM scores WHERE pid = 'their pid'; DELETE FROM players WHERE pid = 'their pid'"`

@@ -125,7 +125,7 @@ function gameOver(sc, coinsGot, isBest) {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     pid: profile ? profile.id : null, name: profile ? profile.name : 'Player',
     thumb: profile && profile.thumb, score: sc, coins: coinsGot, date: Date.now(),
-    size: look.size, wings: look.wings,
+    size: look.size, wings: look.wings, outfit: outfitOf(look),
   };
   lastResult.id = entry.id;
   lastResult.rank = addScore(level, entry);

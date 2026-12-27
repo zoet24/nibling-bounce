@@ -1,6 +1,6 @@
 'use strict';
 // Nibling Bounce. The files load in order and share one set of names. This one has the leaderboard:
-// the scores for each level, and all three together. It shows the top 10, plus where you rank. Kept on this device,
+// the scores for each level, today's, and all of them together. It shows the top 10, plus where you rank. Kept on this device,
 // and shown when the online leaderboard can't be reached.
 
 const BOARD_KEY = 'nibling-bounce-board', BOARD_SIZE = 10, BOARD_KEEP = 500;   // rows shown, and scores remembered for each level
@@ -44,9 +44,16 @@ function addMissingBests() {
   store.set(BOARD_KEY, JSON.stringify(b));
 }
 
-// The id of the current player's best score on a level (or on all), if they have one
+// Today starts at midnight on this device
+const startOfToday = () => new Date().setHours(0, 0, 0, 0);
+function scoresFor(level) {
+  if (level === 'today') { const from = startOfToday(); return allTime().filter(e => e.date >= from); }
+  return level === 'all' ? allTime() : loadBoard()[level];
+}
+
+// The id of the current player's best score on a level (or today, or all), if they have one
 function myBestId(level) {
-  const list = level === 'all' ? allTime() : loadBoard()[level];
+  const list = scoresFor(level);
   const e = profile && list.find(e => e.pid === profile.id);
   return e ? e.id : null;
 }
@@ -62,13 +69,49 @@ function addScore(level, entry) {
   return rank <= BOARD_SIZE ? rank : 0;
 }
 
+// What to save about an outfit, to draw it on the leaderboard
+const outfitOf = L => ({ hat: L.hat, face: L.face, faceX: L.faceX, faceY: L.faceY, cape: L.cape, wingCol: L.wingCol });
+
+// A small picture of a player in what they wore for a score. Scores from before outfits were saved just show the face.
+// The part of the character to show, with the face's centre at 0, 0. It's as tall below as above, so the face lines up with the text.
+const MINI = { x: -42, y: -43, w: 80, h: 86, scale: 3 };
+function miniCharacter(photo, e) {
+  const c = document.createElement('canvas'), img = new Image();
+  c.className = 'mini';
+  c.width = MINI.w * MINI.scale; c.height = MINI.h * MINI.scale;
+  c.setAttribute('aria-hidden', 'true');
+  img.onload = () => {
+    const L = { ...LOOK_DEFAULT, ...(e.outfit || {}), wings: e.wings || 'medium' };
+    const game = ctx, now = t;
+    ctx = c.getContext('2d'); t = 0;   // the drawing code all uses these
+    try {
+      ctx.scale(MINI.scale, MINI.scale); ctx.translate(-MINI.x, -MINI.y);
+      if (e.outfit) {
+        drawCape(L, 0);
+        drawWing(-0.25, L);
+        ctx.save(); ctx.scale(-1, 1); drawWing(-0.25, L); ctx.restore();
+      }
+      ctx.save();
+      ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(img, -R, -R, 2 * R, 2 * R);
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2);
+      ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+      if (L.face !== 'none') drawFaceThing(L);
+      if (L.hat !== 'none') drawHat(L);
+    } finally { ctx = game; t = now; }
+  };
+  img.src = photo;
+  return c;
+}
+
 // What the player flew with, shown small next to their name: S, M or L for size and wings
 const kitText = e => (e.size ? 'Size ' + e.size[0].toUpperCase() : '') + (e.wings ? ' · Wings ' + e.wings[0].toUpperCase() : '');
 
-// Fills a list with rows. level is easy, medium, hard or all, where all also shows each score's level.
+// Fills a list with rows. level is easy, medium, hard, today or all. The last two also show each score's level.
 // highlight marks one entry (your best, or the game just played); limit shows only the top few.
 function renderBoard(el, level, highlight, limit = BOARD_SIZE) {
-  const list = level === 'all' ? allTime() : loadBoard()[level];
+  const list = scoresFor(level);
   const shown = list.slice(0, limit).map((e, i) => [e, i + 1]);
   // If your score is below the cut, show it at the bottom anyway
   const mine = list.findIndex(e => e.id === highlight);
@@ -92,18 +135,18 @@ function boardSays(el, msg) {
 
 function boardRows(el, shown, level, highlight, limit) {
   el.textContent = '';
-  if (!shown.length) { boardSays(el, 'No scores yet. Be the first!'); return; }
+  if (!shown.length) { boardSays(el, level === 'today' ? 'No scores yet today. Be the first!' : 'No scores yet. Be the first!'); return; }
   for (const [e, rank] of shown) {
     const row = document.createElement('div');
     row.className = 'line' + (e.id === highlight ? ' me' : '') + (rank > limit ? ' far' : '');
     const rk = document.createElement('span'); rk.className = 'rank'; rk.textContent = rank + '.';
-    const img = document.createElement('img'); img.alt = '';
-    img.src = e.thumb || (e.id === highlight && profile && profile.thumb) || defaultThumb;
+    const img = miniCharacter(e.thumb || (e.id === highlight && profile && profile.thumb) || defaultThumb, e);
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = e.name || 'Player';
     const kit = document.createElement('span'); kit.className = 'kit'; kit.textContent = kitText(e);
     const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = e.score;
-    row.append(rk, img, nm, kit, sc);
-    if (level === 'all') {
+    const who = document.createElement('span'); who.className = 'who'; who.append(nm, kit);
+    row.append(rk, img, who, sc);
+    if (level === 'all' || level === 'today') {
       const lv = document.createElement('span'); lv.className = 'lv ' + e.level; lv.textContent = DIFFS[e.level].name;
       sc.before(lv);
     }

@@ -92,7 +92,10 @@ button[data-diff], .tabs button, #customBtn { display: inline-flex; align-items:
 #board p.title { font-size: .8em; }
 #boardList { gap: .04em; }
 #boardList .line { font-size: .5em; padding: 0 .4em; }
-#boardList img { width: 1.25em; height: 1.25em; }
+#boardList { padding-top: .2em; }
+#boardList .mini { height: 3.8em; margin: -.4em 0; }
+/* Your own row stays in view while the rest scroll */
+#boardList .line.me { position: sticky; top: 0; bottom: 0; z-index: 1; }
 #results { top: 25%; width: 24em; z-index: 2; }
 .boardList { display: flex; flex-direction: column; gap: .15em; width: 100%; }
 .boardList .line { display: flex; align-items: center; gap: .45em; font-size: .55em; font-weight: bold; padding: .12em .4em;
@@ -102,7 +105,9 @@ button[data-diff], .tabs button, #customBtn { display: inline-flex; align-items:
 /* Your own row, when you rank below the ones shown */
 .boardList .line.far { margin-top: .3em; }
 .boardList .rank { width: 2.4em; flex: none; text-align: right; }
-.boardList img { width: 1.6em; height: 1.6em; border-radius: 50%; border: .1em solid #2b1d14; background: #ffd166; }
+/* Taller than its row, so hats and capes can overlap the rows around it */
+.boardList .mini { height: 2.4em; aspect-ratio: 80 / 86; flex: none; margin: -.35em 0; }
+.boardList .who { flex: 1; min-width: 0; display: flex; align-items: center; gap: .45em; }
 .boardList .nm { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .boardList .kit { opacity: .75; font-size: .85em; }
 .boardList .lv { width: 5em; }
@@ -180,11 +185,15 @@ button[data-diff], .tabs button, #customBtn { display: inline-flex; align-items:
 #stage.phone #boardTabs + .boardList .line, #stage.phone #resList .line { font-size: 13px; padding: 2px 6px; }
 #stage.phone #board p.title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #stage.phone #boardList { gap: 3px; }
-#stage.phone .boardList img { width: 20px; height: 20px; }
-#stage.phone .boardList .kit { font-size: 12px; }
+#stage.phone .boardList .mini { height: 48px; margin: -7px 0; }
+#stage.phone #boardList, #stage.phone #resList { padding-top: 5px; }
+#stage.phone #resList .mini { height: 40px; margin: -5px 0; }
+/* Phones have less width, so the size and wings go under the name */
+#stage.phone .boardList .who { flex-direction: column; align-items: stretch; gap: 0; line-height: 1.2; }
+#stage.phone .boardList .nm { flex: none; }
+#stage.phone .boardList .kit { font-size: 12px; text-align: left; }
 #stage.phone .boardList .lv { font-size: 12px; }
 #stage.phone .boardList .empty { font-size: 14px; }
-/* Your own row stays in view while the rest scroll */
 #stage.phone .boardList .line.me { position: sticky; top: 0; bottom: 0; z-index: 1; }
 #stage.phone .boardList .sc { width: 3.6em; }
 #stage.phone #results { top: 25%; bottom: 53px; width: 440px; max-width: 62%; box-sizing: border-box; gap: 4px; }

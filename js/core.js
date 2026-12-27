@@ -11,7 +11,7 @@ const R = 18;                 // radius of the face circle at normal size
 const OUT = '#2b1d14';
 const $ = id => document.getElementById(id);
 const cv = $('game');
-const ctx = cv.getContext('2d');
+let ctx = cv.getContext('2d');   // swapped for a moment to draw the small characters on the leaderboard
 cv.height = H * SCALE;
 const stage = $('stage');
 const playBtn = $('playBtn'), statusEl = $('status');
