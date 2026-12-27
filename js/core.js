@@ -74,9 +74,6 @@ function markMore() {
 // Marks a button as the chosen one, for eyes and for screen readers
 function setOn(b, on) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
 
-// Touch screens don't need the keyboard tip
-$('howTo').classList.toggle('hidden', isTouch);
-
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },

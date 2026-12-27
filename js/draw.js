@@ -419,7 +419,7 @@ function draw() {
     }
     if (state === 'ready') {
       const hx = Math.min(W / 2 + 40, W - 165);
-      text(ctrl === 'flick' ? 'Flick up to flap!' : isTouch ? 'Tap to flap!' : 'Press Up to flap!', hx, 78, 20, '#ffffff');
+      text(ctrl === 'flick' ? 'Flick up to flap!' : isTouch ? 'Tap to flap!' : 'Press Space or Up to flap!', hx, 78, 20, '#ffffff');
       text('Fly through the gaps. Grab coins and snacks!', hx, 102, 11, '#ffe27a');
     }
     if (state === 'play' && flipped() && Math.floor(t * 4) % 2) text('UPSIDE DOWN!', W / 2, 44, 13, '#9fe4ff');

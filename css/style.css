@@ -34,7 +34,10 @@ button[data-diff].on, .tabs button.on { background: #ffcc33; outline: .12em soli
 
 /* A spinning coin like the ones in the game. The box keeps its width, so the button doesn't wobble. */
 .coin { display: inline-flex; justify-content: center; width: 1.25em; height: 1.25em; }
-button[data-diff] { display: inline-flex; align-items: center; gap: .3em; }
+button[data-diff], #customBtn { display: inline-flex; align-items: center; justify-content: center; gap: .3em; }
+#shopTip { color: #ffcc33; }
+.tips { display: flex; flex-direction: column; align-items: center; gap: .25em; }
+.tips p { margin: 0; }
 .coin::before { content: ''; box-sizing: border-box; width: 100%; height: 100%; border: .13em solid #2b1d14; border-radius: 50%;
   background: linear-gradient(#fff3a0, #fff3a0) center / .17em .6em no-repeat #ffcc33; animation: coinSpin .9s ease-in-out infinite alternate; }
 @keyframes coinSpin { from { width: 100%; } to { width: 28%; } }
@@ -151,6 +154,9 @@ button[data-diff] { display: inline-flex; align-items: center; gap: .3em; }
 #stage.phone #customBtn { order: 1; }
 #stage.phone #playBtn { order: 2; }
 #stage.phone #boardBtn { order: 3; }
+/* Both tips share one line */
+#stage.phone .tips { order: 4; flex: 0 0 100%; flex-direction: row; justify-content: center; gap: 8px; margin-top: 2px; white-space: nowrap; }
+#stage.phone #shopTip span { display: none; }
 #stage.phone .players button:first-child { margin-left: auto; }
 #stage.phone .players button:last-child { margin-right: auto; }
 .moreDown { mask-image: linear-gradient(#000 calc(100% - 26px), transparent); -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); }
@@ -190,5 +196,7 @@ button[data-diff] { display: inline-flex; align-items: center; gap: .3em; }
 /* The smallest phones */
 @media (max-height: 350px) {
   #stage.phone #home > p:first-child { display: none; }
+  #stage.phone #home { row-gap: 3px; }
+  #stage.phone .tips { margin: 0; }
   #stage.phone .tab { gap: 2px; }
 }

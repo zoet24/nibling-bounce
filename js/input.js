@@ -46,10 +46,17 @@ addEventListener('devicemotion', e => {
   }
 });
 
+// The flying tip on the start screen
+function showHowTo() {
+  $('howTo').textContent = ctrl === 'flick' ? 'Flick to fly.' : isTouch ? 'Tap to fly.' : 'Fly with Space or the Up arrow.';
+}
+showHowTo();
+
 function setCtrl(mode) {
   ctrl = mode;
   store.set('nibling-bounce-ctrl', mode);
   ctrlBtn.textContent = mode === 'flick' ? 'Controls: Flick' : 'Controls: Tap';
+  showHowTo();
   placeBtns();
 }
 

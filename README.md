@@ -6,7 +6,7 @@ Take or choose a photo, crop your face into a circle, and record a word. Your fa
 
 ## Players
 
-Each player on the start screen keeps their own name, face, shout, look, coins and best scores. Tap a face to switch players, or tap New to add one. Customise opens four tabs:
+Each player on the start screen keeps their own name, face, shout, look, coins and best scores. Tap a face to switch players, or tap New to add one. The coin on the Customise button and the line under it are reminders that coins can be spent there. Customise opens four tabs:
 
 - **Me:** your name, a photo (Take opens the camera, Choose picks a saved photo), and your flap shout.
 - **Body:** your size, your wings and the wing colour.
