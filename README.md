@@ -113,6 +113,8 @@ Each player's name, small round photo and scores (with the level, date, size and
 
 Deleting a player in Customise also removes their name, photo and scores from the online leaderboard. Clearing the browser's site data deletes the players on that device but not their online scores, and the game can't remove those afterwards.
 
+The live site also uses Cloudflare Web Analytics to count visits. It doesn't use cookies or include players' names, photos or scores. It shows totals such as page views, countries and types of device.
+
 ## Running it locally
 
 There is no build step. `index.html` loads `css/style.css` and the scripts in `js/` in order, and the scripts share one set of names. Serve the folder and open it in a browser:

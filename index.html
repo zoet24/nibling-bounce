@@ -154,5 +154,15 @@
 <script src="js/profiles.js?v=48"></script>
 <script src="js/screens.js?v=48"></script>
 <script src="js/input.js?v=48"></script>
+<!-- Cloudflare Web Analytics counts visits to the live site, without cookies. Local copies and forks aren't counted -->
+<script>
+if (location.hostname === 'zoet24.github.io') {
+  const counter = document.createElement('script');
+  counter.type = 'module';
+  counter.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  counter.dataset.cfBeacon = '{"token": "7dc416cdc90b4221afdfadfb605d6055"}';
+  document.body.append(counter);
+}
+</script>
 </body>
 </html>
