@@ -211,6 +211,7 @@ function start() {
   showScreen(null);
   reset();
   state = 'ready';
+  wearPrize();
   startRace();
   loadRivals();   // if they weren't ready yet, they can still arrive before the first flap
   startMusic();

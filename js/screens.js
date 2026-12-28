@@ -17,7 +17,7 @@ function showScreen(name) {
   for (const [v, id] of Object.entries(panes)) $(id).classList.toggle('hidden', v !== name);
   for (const s of SCREENS) $(s).classList.toggle('hidden', s !== name);
   if (name !== 'cam') stopCamera();
-  if (name === null) closePrize();   // never in the way of a game
+  if (name === null) { keepNews(); closePrize(); }   // never in the way of a game
   if (name === 'menu') syncOnline();   // sends a changed name or photo
   if (name === 'menu' && profile) setTimeout(checkPrizesAgain);   // once the game has gone back to the start
 }

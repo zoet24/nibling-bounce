@@ -431,16 +431,10 @@ function drawHud() {
   }
 }
 
-function draw() {
-  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-  ctx.imageSmoothingEnabled = true;
-  ctx.save();
-  if (shake > 0.3 && !calm()) ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
-  drawBackground();
-  drawColumns();
-  drawSand();
-  drawItems();
+// Most particles go behind the character. The smoke when a costume appears goes in front, to hide the change.
+function drawParticles(front) {
   for (const p of particles) {
+    if (!!p.front !== front) continue;
     ctx.globalAlpha = Math.max(0, p.life / p.max);
     if (p.shape === 'star') {
       ctx.fillStyle = p.c;
@@ -454,8 +448,21 @@ function draw() {
       ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.w || p.s, p.s);
     }
   }
+}
+
+function draw() {
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  ctx.save();
+  if (shake > 0.3 && !calm()) ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake);
+  drawBackground();
+  drawColumns();
+  drawSand();
+  drawItems();
+  drawParticles(false);
   ctx.globalAlpha = 1;
   drawHero();
+  drawParticles(true);
   ctx.globalAlpha = 1;
   ctx.restore();
   drawStorm();

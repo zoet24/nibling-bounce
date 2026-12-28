@@ -68,26 +68,31 @@ function prizeOf(news) {
 let prizesChecked = 0;
 async function checkPrizes() {
   const p = profile;
-  prizesChecked = Date.now();
   checkStreak();
   if (p && p.onlineKey && ONLINE_URL && await syncOnline()) {
     let r = null;
     try { r = await postOnline('/prizes', { key: p.onlineKey, after: p.prizeSeen || 0 }); } catch (e) {}
     if (r && profiles.includes(p)) {
+      prizesChecked = Date.now();   // only when it worked, so a failed check is tried again on the start screen
       const fresh = r.prizes.filter(x => x.n > (p.prizeSeen || 0) && PRIZES[x.kind]), before = p.top || {};
       if (r.prizes.length) p.prizeSeen = Math.max(p.prizeSeen || 0, ...r.prizes.map(x => x.n));
       p.top = { today: r.top.today ? ukDay(Date.now()) : '', all: r.top.all };
       p.coins = (p.coins || 0) + fresh.reduce((sum, x) => sum + PRIZES[x.kind].coins, 0);
       p.news = [...(p.news || []), ...fresh.map(x => x.kind + (wonBy[x.kind] ? ':' + wonBy[x.kind] : ''))];
       wonBy = {};
-      if (p.top.all && !before.all) p.news.push('dragon');
-      if (p.top.today && p.top.today !== before.today) p.news.push('unicorn');
+      // A new costume goes on by itself, the next time the character is on the start screen. The Dragon comes first.
+      if (p.top.today && p.top.today !== before.today) {
+        p.news.push('unicorn');
+        if (!p.look || p.look.costume !== 'dragon') p.wear = 'unicorn';
+      }
+      if (p.top.all && !before.all) { p.news.push('dragon'); p.wear = 'dragon'; }
       saveProfile(p);
       if (p === profile && view === 'custom' && !buying) refreshCustom();
     }
   }
   if (prizeTest.length && profile) {
     profile.news = [...(profile.news || []), ...prizeTest.map(k => k === 'today' ? k : k + ':536'), 'dragon', 'unicorn'];
+    profile.wear = prizeTest.includes('all') ? 'dragon' : 'unicorn';
     prizeTest = [];
   }
   tellNews();
@@ -129,16 +134,20 @@ function tellNews() {
   if (!canTell()) return;
   const gone = dropCostume(), news = profile.news || [];
   if (gone) { profile.news = [...news, 'lost-' + gone]; saveProfile(); tellNews(); return; }
-  if (!awake || !news.length) return;
+  if (!awake) return;
+  if (!news.length) { wearPrize(); return; }
   if (!$('prize').classList.contains('hidden')) return;   // let them finish reading first
   const lines = [], coins = news.map(prizeOf).filter(Boolean);
   for (const c of coins) lines.push(['+' + c.coins + ' coins', c.text]);
   const unlocked = ['dragon', 'unicorn'].filter(k => news.includes(k) && isTop(COSTUMES[k].top)).map(k => COSTUMES[k].label);
-  if (unlocked.length) lines.push([unlocked.join(' & '), 'Unlocked in Style!']);
+  if (news.includes('unicorn') && isTop('today')) lines.push(['Top of Today!', 'Stay there to win ' + PRIZES.today.coins + '!']);
+  if (unlocked.length === 1) lines.push([unlocked[0] + ' unlocked!', "Now you're wearing it!"]);
+  else if (unlocked.length) lines.push([unlocked.join(' & '), 'Unlocked in Style!']);
   for (const k of ['dragon', 'unicorn']) if (news.includes('lost-' + k) && !isTop(COSTUMES[k].top)) lines.push([COSTUMES[k].label + ' lost', k === 'dragon' ? 'Someone beat your score. Win it back!' : 'Be top of Today to win it back!']);
   profile.news = [];
   saveProfile();
   if (!lines.length) return;
+  told = { p: profile, news, at: performance.now(), long: lines.length > 2 };
   const box = $('prize');
   box.textContent = '';
   for (const [big, small] of lines) {
@@ -151,6 +160,19 @@ function tellNews() {
   prizeTimer = setTimeout(closePrize, READ_TIME + (lines.length - 1) * READ_MORE);
   owed += coins.reduce((sum, c) => sum + c.coins, 0);
   if (coins.length) { kerching(); startCount(); }
+  else if (unlocked.length) [523, 659, 784, 1047].forEach((f, i) => tone(f, i === 3 ? 0.35 : 0.12, 'square', 0.08, null, i * 0.1));
+  wearPrize();
+}
+
+// Starting another game straight away closes the message. If there was hardly time to read it, it comes back after that game.
+const READ_LEAST = 2500;
+let told = null;
+function keepNews() {
+  if (!told || told.p !== profile || $('prize').classList.contains('hidden') || performance.now() - told.at > READ_LEAST) return;
+  profile.news = [...told.news, ...(profile.news || [])];
+  told = null;
+  owed = countLeft = 0;   // the coins count up again with the message
+  saveProfile();
 }
 $('prize').addEventListener('click', () => closePrize());
 
@@ -179,6 +201,33 @@ function kerching() {
 }
 
 // ---------- Costumes ----------
+// Puts on a costume that's just been won, in a puff of smoke. It waits until the character is there to see.
+function wearPrize() {
+  const p = profile, k = p && p.wear, c = COSTUMES[k];
+  if (!k || buying || !(state === 'ready' || state === 'menu' && (view === 'menu' || view === 'custom'))) return;
+  if (state === 'menu' && told && told.long && !$('prize').classList.contains('hidden')) return;   // a long message covers them on a phone
+  delete p.wear;
+  saveProfile();
+  if (!c || !isTop(c.top) || look.costume === k) return;
+  if (calm()) { setLook({ costume: k }); return; }
+  poof();
+  // The change happens once the smoke has covered them
+  setTimeout(() => { if (profile === p && !buying && isTop(c.top)) setLook({ costume: k }); }, 160);
+}
+
+function poof() {
+  const size = R * hero.size, any = n => (Math.random() - 0.5) * n;
+  for (let i = 0; i < 34; i++) {
+    const a = Math.random() * Math.PI * 2, far = Math.random() * size * 1.5, life = 0.7 + Math.random() * 0.6;
+    particles.push({ x: hero.x + Math.cos(a) * far, y: hero.y + Math.sin(a) * far - 3, vx: Math.cos(a) * 34, vy: Math.sin(a) * 26 - 10, g: -20,
+      life, max: life * 0.8, c: ['#ffffff', '#e4e4ee', '#c4c4d0'][i % 3], s: size * (0.45 + Math.random() * 0.4), shape: 'puff', front: true });
+  }
+  for (let i = 0; i < 16; i++) particles.push({ x: hero.x + any(size), y: hero.y + any(size), vx: any(260), vy: any(220) - 30, g: 120,
+    life: 1.1, max: 1.1, c: ['#ffcc33', '#ff8ac2', '#7fd3ff', '#5fe07a'][i % 4], s: 3, shape: 'star', front: true });
+  tone(150, 0.3, 'triangle', 0.22, 50);
+  [1319, 1568, 2093, 2637].forEach((f, i) => tone(f, 0.16, 'sine', 0.07, null, 0.16 + i * 0.07));
+}
+
 // Takes the costume off once its place at the top has gone, which puts back what the player wore before. Returns the one lost.
 function dropCostume() {
   const worn = profile.look && profile.look.costume, c = COSTUMES[worn];
