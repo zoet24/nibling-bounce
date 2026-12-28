@@ -245,7 +245,7 @@ async function record() {
       shout = cleaned;
       previewShout();
       hearBtn.disabled = false;
-      say('Got it! You shout that when you flap.');
+      say('Got it! You shout that when you fly.');
       saveSound('shout', cleaned);
     } catch (e) {
       say("Hmm, that didn't work. Try again!");

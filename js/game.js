@@ -175,6 +175,19 @@ const startSpeed = () => D.speed0 * lookSpeed();
 let dialSpeed = 0;
 let heartLimit = MAX_HEARTS;   // the most hearts you can have this game: any bought for it raise the limit
 
+// Coins spin three times as fast in a storm. It builds up and dies down, so they never jump.
+let coinTurn = 0, coinRate = 5;
+function spinCoins(dt) {
+  coinRate += ((storm > 0 && !calm() ? 15 : 5) - coinRate) * Math.min(1, dt * 2);
+  coinTurn += coinRate * dt;
+}
+
+// At the start of a game the character flies from where it was on the start screen. It carries on if you take off early.
+const GLIDE_TIME = 0.9;
+let glide = { x: 0, y: 0, left: 0 };
+const glideEase = () => { const k = glide.left / GLIDE_TIME; return k * k * (3 - 2 * k); };
+const glideX = () => glide.x * glideEase(), glideY = () => glide.y * glideEase();
+
 const HERO_X = 110;   // where you fly, apart from when a storm blows you about
 function reset() {
   speed = baseSpeed = startSpeed(); gear = 0; speedMul = 1; dist = 0; bonus = 0; coinCount = 0;
@@ -190,6 +203,7 @@ function reset() {
   stacks.shield = startShields(); fx.shield = stacks.shield > 0;
   playT = CLOCK_START; movingYet = false;
   flapCount = 0;
+  glide.left = 0;
   Object.assign(hero, { x: HERO_X, y: 120, vy: 0, size: lookSize().scale, dead: false, rot: 0, squish: 0, squishV: 0, mouth: 0, flapT: 0 });
 }
 
@@ -209,7 +223,12 @@ function start() {
   if (recording || view !== 'menu') return;
   ensureAudio();
   showScreen(null);
+  const from = { x: hero.x, y: hero.y };
   reset();
+  if (!calm()) {
+    glide = { x: from.x - HERO_X, y: from.y - hero.y - Math.sin(t * 4) * 6, left: GLIDE_TIME };   // the last part is the hover
+    hero.x = from.x; hero.y = from.y;
+  }
   state = 'ready';
   wearPrize();
   startRace();
@@ -300,7 +319,7 @@ function updateLostUmbrella(dt) {
 function blowHero(dt) {
   hero.y += windY * D.gust * (1 + D.grow * stormGrowth()) * windHold() * dt;
   sway += (windX * D.sway * (1 + D.grow * stormGrowth()) * windHold() - sway) * Math.min(1, dt * 6);
-  hero.x = HERO_X + sway;
+  hero.x = HERO_X + sway + glideX();
 }
 
 const raindrops = Array.from({ length: 90 }, () => ({ x: Math.random() * MAX_W, y: Math.random() * 270, v: 260 + Math.random() * 120 }));
@@ -639,6 +658,7 @@ function update(dt) {
   updateStorm(dt);
   updateLostUmbrella(dt);
   countOwed(dt);
+  spinCoins(dt);
   const sizeWant = pick('burger', [1, 1.45, 1.7, 1.9]) * pick('broccoli', [1, 0.62, 0.48, 0.38]) * lookSize().scale;
   const speedWant = pick('burger', [1, 0.72, 0.62, 0.55]) * pick('broccoli', [1, 1.35, 1.55, 1.75]) * pick('chilli', [1, 1.6, 1.85, 2.1]);
   hero.size += (sizeWant - hero.size) * Math.min(1, dt * 6);
@@ -648,6 +668,7 @@ function update(dt) {
   dialSpeed += (dialWant - dialSpeed) * Math.min(1, dt * 5);
 
   if (state === 'play' || state === 'ready') {
+    glide.left = Math.max(0, glide.left - dt);
     baseSpeed += (startSpeed() * gearFactor() - baseSpeed) * Math.min(1, dt * 1.5);   // ease into each new gear
     speed = baseSpeed * speedMul;
     scroll += speed * dt;
@@ -663,6 +684,10 @@ function update(dt) {
     // While customising it hovers almost still, so a face accessory is easy to drag
     hero.y = (state === 'menu' ? 135 : 120) + Math.sin(t * 4) * (view === 'custom' ? 1.5 : 6);
     hero.vy = Math.cos(t * 4) * 24;
+    if (state === 'ready') {
+      hero.x = HERO_X + glideX(); hero.y += glideY();
+      if (glide.left > 0 && hero.flapT <= 0) hero.flapT = 0.25;   // busy wings on the way
+    }
     if (state === 'menu' && Math.sin(t * 4) > 0.97 && hero.flapT <= 0) hero.flapT = 0.25;
   } else if (state === 'play') {
     playT += dt;

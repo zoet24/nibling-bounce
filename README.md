@@ -2,13 +2,13 @@
 
 A retro flying game where your own face is the hero. Play it at https://zoet24.github.io/nibling-bounce/.
 
-Take or choose a photo, crop your face into a circle, and record a word. Your face grows little wings, and every flap shouts your word in a squeaky voice while the top of your head flips open. Fly through the gaps in the block columns, grab coins and snacks, and see how far you get.
+Take or choose a photo, crop your face into a circle, and record a word. Your face grows little wings, and it shouts your word in a squeaky voice as you fly, while the top of your head flips open. Fly through the gaps in the block columns, grab coins and snacks, and see how far you get.
 
 ## Players
 
 Each player on the start screen keeps their own name, face, shout, look, coins and best scores. Tap a face to switch players, or tap New to add one. The coin on the Customise button and the line under it are reminders that coins can be spent there. Inside, the Style and Extras tabs have a coin too, because that's where things are for sale. Customise opens four tabs:
 
-- **Me:** your name, a photo (Take opens the camera, Choose picks a saved photo), and your flap shout.
+- **Me:** your name, a photo (Take opens the camera, Choose picks a saved photo), and your shout.
 - **Body:** your size, your wings and the wing colour.
 - **Style:** a hat, a face accessory, a cape and a trail. Drag the face accessory on the picture to move it.
 - **Extras:** extra hearts and shields for your next game.
@@ -23,7 +23,7 @@ Each player on the start screen keeps their own name, face, shout, look, coins a
 |---|---|
 | Small | Gentle hops give you more control in tight gaps, but storms toss you about |
 | Medium | A good all-rounder |
-| Big | Steady in storms and a little slower, but they fall faster, so they take more flapping and are harder to steer |
+| Big | Steady in storms and a little slower, but they fall faster, so they take more tapping and are harder to steer |
 
 The first item in each Style row is free. The rest cost coins, which players collect in their games and spend in the Style tab. Tap an item to try it on, then tap again to buy it. Players can try on anything, even if they can't afford it yet. Bought items stay with that player.
 
@@ -34,7 +34,7 @@ The first item in each Style row is free. The rest cost coins, which players col
 | Cape | Red | Blue | Purple (250) | Gold (1,000) |
 | Trail | Sparkles | | Bubbles (200) | Rainbow (800) |
 
-Extra hearts and shields cost 100 coins for the first, 200 for the second and 300 for the third, with up to three of each. There are also two umbrellas, described under Storms. Tap one to see how you'd start, then tap again to buy it. They only last for one game: the first flap uses them up, and the prices go back to the start. Extra hearts also raise the most hearts you can have in that game, which is normally 5.
+Extra hearts and shields cost 100 coins for the first, 200 for the second and 300 for the third, with up to three of each. There are also two umbrellas, described under Storms. Tap one to see how you'd start, then tap again to buy it. They only last for one game: the first tap uses them up, and the prices go back to the start. Extra hearts also raise the most hearts you can have in that game, which is normally 5.
 
 Sizes, wings and wing colours are always free, because they change how you fly rather than how you look.
 
@@ -87,8 +87,8 @@ There are no accounts. A player lives on one device, so playing on another devic
 
 ## How to play
 
-- **Computer:** Space or the Up arrow flaps. M turns the music on or off, S does the same for sound effects and shouts, and F switches to full screen.
-- **Phone:** tap anywhere to flap. Phones need to be held sideways. Turning one upright pauses the game. The Controls button switches to Flick mode, where you flick the phone upwards to flap.
+- **Computer:** Space or the Up arrow flies up. M turns the music on or off, S does the same for sound effects and shouts, and F switches to full screen. The buttons for these are hidden during a game, but the keys still work.
+- **Phone:** tap anywhere to fly up. Phones need to be held sideways. Turning one upright pauses the game. The Controls button switches to Flick mode, where you flick the phone upwards to fly.
 - The game stretches to fill the width of any screen. The Full screen button hides the browser bars. iPhones don't allow full screen for web pages, so tap Share, then "Add to Home Screen", and open the game from there instead.
 
 ## Levels
@@ -111,7 +111,7 @@ Collect coins in a row and the coin sound climbs higher, up to a top note. It st
 
 ## Power-ups
 
-Your shout plays on the first flap and every fifth flap after that. Some power-ups change how it sounds.
+Your shout plays on the first tap and every fifth tap after that. Some power-ups change how it sounds.
 
 | Pick-up | What it does | Your shout |
 |---|---|---|

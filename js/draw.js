@@ -102,7 +102,7 @@ function drawColumns() {
 }
 
 function drawCoin(x, y) {
-  const w = Math.abs(Math.cos(t * 5 + x * 0.05)) * 6 + 1;
+  const w = Math.abs(Math.cos(coinTurn + x * 0.05)) * 6 + 1;
   ell(x, y, w, 7, '#ffcc33', OUT);
   if (w > 3) { ctx.fillStyle = '#fff3a0'; ctx.fillRect(x - 1, y - 4, 2, 8); }
 }
@@ -487,9 +487,14 @@ function draw() {
     }
     drawLostUmbrella();   // in front of the messages, so you see it go
     if (state === 'ready') {
-      const hx = Math.min(W / 2 + 40, W - 165);
-      text(ctrl === 'flick' ? 'Flick up to flap!' : isTouch ? 'Tap to flap!' : 'Press Space or Up to flap!', hx, 78, 20, '#ffffff');
-      text('Fly through the gaps. Grab coins and snacks!', hx, 102, 11, '#ffe27a');
+      // In the middle, on short lines so it stays clear of the character. In a narrow window there's no room beside
+      // the character, so the big words go above it and the small ones below.
+      const narrow = W < 470;
+      const how = ctrl === 'flick' ? ['Flick up to fly!'] : isTouch ? ['Tap to fly!'] : ['Press Space or Up', 'to fly!'];
+      let y = narrow ? 64 : 78;
+      for (const line of how) { text(line, W / 2, y, 20, '#ffffff'); y += 23; }
+      if (narrow) y = 174;
+      for (const line of ['Fly through the gaps.', 'Grab coins and snacks!']) { text(line, W / 2, y, 11, '#ffe27a'); y += 15; }
     }
     if (state === 'play' && flipped() && Math.floor(t * 4) % 2) text('UPSIDE DOWN!', W / 2, 44, 13, '#9fe4ff');
     if (state === 'dead') {
