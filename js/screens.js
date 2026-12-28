@@ -30,6 +30,7 @@ function showHint(el) { if (phone && el.textContent) el.scrollIntoView({ block: 
 
 // ---------- Customise ----------
 const nameIn = $('nameIn');
+const CUST_TABS = ['me', 'body', 'style', 'extras'];
 let custTab = 'me';
 
 function openCustom(tab = custTab, focusName = false) {
@@ -43,8 +44,13 @@ function setTab(tab) {
   custTab = tab;
   if (buying) { stopTryOn(); refreshCustom(); }
   document.querySelectorAll('#custom .tabs button').forEach(b => setOn(b, b.dataset.tab === tab));
-  for (const k of ['me', 'body', 'style', 'extras']) $('tab-' + k).classList.toggle('hidden', k !== tab);
+  for (const k of CUST_TABS) $('tab-' + k).classList.toggle('hidden', k !== tab);
+  $('tab-' + tab).scrollTop = 0;
+  $('custBack').disabled = tab === CUST_TABS[0];
+  $('custNext').disabled = tab === CUST_TABS[CUST_TABS.length - 1];
 }
+// Back and Next, beside Done, step through the tabs in order
+const stepTab = by => setTab(CUST_TABS[CUST_TABS.indexOf(custTab) + by] || custTab);
 
 const coinsHave = () => (profile && profile.coins) || 0;
 // Items with a price are bought one by one with coins. A first tap tries the item on, a second tap buys it.

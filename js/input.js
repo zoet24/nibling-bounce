@@ -125,6 +125,8 @@ tap($('chooseBtn'), () => $('fileIn').click());
 tap($('recBtn'), record);
 tap($('hearBtn'), previewShout);
 tap($('delBtn'), deletePlayer);
+tap($('custBack'), () => stepTab(-1));
+tap($('custNext'), () => stepTab(1));
 tap($('custDone'), () => { if (!recording) showScreen('menu'); });
 
 // Camera and crop: both go back to the customise screen
