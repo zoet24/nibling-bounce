@@ -160,9 +160,8 @@ function toast(msg) {
 function toggleFullscreen() {
   if (fsOn()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
   if (!canFs) {
-    toast(isIPhone
-      ? 'iPhones can\'t do full screen for web pages. Tap Share, then "Add to Home Screen", and open the game from there.'
-      : 'Full screen isn\'t available in this browser.');
+    if (isIPhone) openOffline();   // iPhones can't do full screen for web pages, but the home screen app is full screen
+    else toast('Full screen isn\'t available in this browser.');
     return;
   }
   try {
@@ -178,7 +177,7 @@ function toggleFullscreen() {
 
 function updateFs() {
   const label = fsOn() ? 'Exit full screen' : 'Full screen';
-  fsBtn.innerHTML = '&#x26F6; ' + label;
+  fsBtn.innerHTML = '&#x26F6;&nbsp;' + label;
   setTimeout(fit, 100);
 }
 document.addEventListener('fullscreenchange', updateFs);

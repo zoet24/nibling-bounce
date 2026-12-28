@@ -123,7 +123,7 @@ addEventListener('keydown', menuMusic, true);
 function setMusic(on) {
   musicOn = on;
   store.set('nibling-bounce-music', on ? 'on' : 'off');
-  muteBtn.innerHTML = on ? '&#9835; Music on' : '&#9835; Music off';
+  muteBtn.innerHTML = on ? '&#9835;&nbsp;Music on' : '&#9835;&nbsp;Music off';
   muteBtn.classList.toggle('off', !on);
   setMusicLevel();
 }

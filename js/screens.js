@@ -11,8 +11,8 @@ function showScreen(name) {
   stage.classList.toggle('playing', name === null);
   stage.dataset.view = name || 'play';
   placeBtns();
-  // The start menu, customise and the leaderboard share one box: only its contents change
-  const panes = { menu: 'home', custom: 'custom', board: 'board' };
+  // The start menu, customise, the leaderboard and Play offline share one box: only its contents change
+  const panes = { menu: 'home', custom: 'custom', board: 'board', offline: 'offline' };
   $('menu').classList.toggle('hidden', !(name in panes));
   for (const [v, id] of Object.entries(panes)) $(id).classList.toggle('hidden', v !== name);
   for (const s of SCREENS) $(s).classList.toggle('hidden', s !== name);
@@ -303,7 +303,9 @@ async function renderBoardTab() {
     if (board) { renderOnline(el, board, level); return; }
   }
   renderBoard(el, level, myBestId(level));
-  if (ONLINE_URL) boardSays(el, "Can't reach the online leaderboard. Here are this device's scores.");
+  if (ONLINE_URL) boardSays(el, navigator.onLine === false
+    ? "No internet, so these are this device's scores. New ones get sent when you're back online."
+    : "Can't reach the online leaderboard. Here are this device's scores.");
 }
 
 // ---------- Results at the end of a game ----------

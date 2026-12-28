@@ -10,6 +10,7 @@ const ONLINE_WAIT = 6000;   // milliseconds before giving up and showing this de
 $('onlineNote').classList.toggle('hidden', !ONLINE_URL);
 
 async function postOnline(path, body) {
+  if (navigator.onLine === false) throw new Error('no internet');   // don't keep anyone waiting
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), ONLINE_WAIT);
   try {
     // Sent as plain text, so the browser doesn't need to ask permission with an extra request

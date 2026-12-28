@@ -85,11 +85,17 @@ Coming back on consecutive days wins a random 5 to 25 coins each day. The first 
 
 There are no accounts. A player lives on one device, so playing on another device means starting a new player.
 
+### Playing without internet
+
+The first visit saves a copy of the game on the device (`sw.js`), so after that it opens with or without a connection. Opening it online fetches any update first, waiting up to 2.5 seconds. If the update is slower than that, it's ready for next time. Offline, the leaderboard shows the device's own scores, and new ones are sent once the game is open with a connection.
+
+The Play offline button on the start screen explains how to open the game without internet on that kind of device. On Android that means adding it to the home screen. iPhones and iPads are told to keep using the same browser, because a home screen app there can't see the players from Safari and starts with a new one.
+
 ## How to play
 
 - **Computer:** Space or the Up arrow flies up. M turns the music on or off, S does the same for sound effects and shouts, and F switches to full screen. The buttons for these are hidden during a game, but the keys still work.
 - **Phone:** tap anywhere to fly up. Phones need to be held sideways. Turning one upright pauses the game. The Controls button switches to Flick mode, where you flick the phone upwards to fly.
-- The game stretches to fill the width of any screen. The Full screen button hides the browser bars. iPhones don't allow full screen for web pages, so tap Share, then "Add to Home Screen", and open the game from there instead.
+- The game stretches to fill the width of any screen. The Full screen button hides the browser bars. iPhones don't allow full screen for web pages, so there it explains how to add the game to the home screen instead.
 
 ## Levels
 

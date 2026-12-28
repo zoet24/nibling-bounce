@@ -4,14 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nibling Bounce">
+<meta name="theme-color" content="#1b1b2f">
+<link rel="manifest" href="manifest.webmanifest?v=91">
+<link rel="apple-touch-icon" href="icons/icon-apple.png?v=91">
 <title>Nibling Bounce</title>
 <meta name="claude:search" content="A retro pixel-art flying game in the style of Flappy Bird. Each player has a saved profile with their name, a photo of their face that becomes a round winged character, and a recorded word it shouts as it flies. Players customise their size, wings, wing colour, hats, moustaches, capes and trails. Fly through gaps between block columns over a beach, collect coins and snacks such as burgers and broccoli that change your size and speed, survive storms, and get on the leaderboard for Easy, Medium or Hard. Plays with Space or the Up arrow on a computer and with taps or phone flicks on mobile.">
 
 <!-- Bump ?v= on every file after a change, so browsers fetch the new files together
      instead of mixing cached old scripts with the new page. -->
-<link rel="icon" href="favicon.png?v=88" type="image/png" sizes="64x64">
-<link rel="icon" href="favicon.svg?v=88" type="image/svg+xml" sizes="any">
-<link rel="stylesheet" href="css/style.css?v=88">
+<link rel="icon" href="favicon.png?v=91" type="image/png" sizes="64x64">
+<link rel="icon" href="favicon.svg?v=91" type="image/svg+xml" sizes="any">
+<link rel="stylesheet" href="css/style.css?v=91">
 </head>
 <body>
 <div id="wrap">
@@ -19,10 +23,11 @@
     <canvas id="game" role="img" aria-label="Nibling Bounce, a game where you fly through the gaps between columns of blocks"></canvas>
     <!-- Under the menu. Hidden during a game, where they'd only be in the way -->
     <div id="gameBtns">
-      <button id="muteBtn">&#9835; Music on</button>
+      <button id="muteBtn">&#9835;&nbsp;Music on</button>
       <button id="sfxBtn"></button>
       <button id="ctrlBtn" class="hidden">Controls: Tap</button>
-      <button id="fsBtn">&#x26F6; Full screen</button>
+      <button id="fsBtn">&#x26F6;&nbsp;Full screen</button>
+      <button id="offBtn">&#x2708;&#xFE0E;&nbsp;Play offline</button>
     </div>
     <div id="toast" class="hidden" role="status"></div>
     <!-- Rewards for topping a leaderboard, just under the coins -->
@@ -96,6 +101,14 @@
         </div>
       </div>
 
+      <!-- Play offline: how to open the game without internet. Also fills the start menu's box -->
+      <div id="offline" class="pane hidden">
+        <p class="title">Play offline</p>
+        <p id="offReady" role="status"></p>
+        <ol id="offSteps"></ol>
+        <div class="row"><button id="offInstall" class="blue">Install</button><button id="offBack" class="big">Back</button></div>
+      </div>
+
       <!-- Leaderboard: also fills the start menu's box -->
       <div id="board" class="pane hidden">
         <p class="title">Leaderboard</p>
@@ -152,20 +165,21 @@
   <p class="tip">Nothing happening? Switch off your phone's rotation lock.</p>
 </div>
 
-<script src="js/core.js?v=88"></script>
-<script src="js/look.js?v=88"></script>
-<script src="js/face.js?v=88"></script>
-<script src="js/audio.js?v=88"></script>
-<script src="js/music.js?v=88"></script>
-<script src="js/game.js?v=88"></script>
-<script src="js/draw.js?v=88"></script>
-<script src="js/board.js?v=88"></script>
-<script src="js/online.js?v=88"></script>
-<script src="js/race.js?v=88"></script>
-<script src="js/profiles.js?v=88"></script>
-<script src="js/screens.js?v=88"></script>
-<script src="js/prizes.js?v=88"></script>
-<script src="js/input.js?v=88"></script>
+<script src="js/core.js?v=91"></script>
+<script src="js/look.js?v=91"></script>
+<script src="js/face.js?v=91"></script>
+<script src="js/audio.js?v=91"></script>
+<script src="js/music.js?v=91"></script>
+<script src="js/game.js?v=91"></script>
+<script src="js/draw.js?v=91"></script>
+<script src="js/board.js?v=91"></script>
+<script src="js/online.js?v=91"></script>
+<script src="js/race.js?v=91"></script>
+<script src="js/profiles.js?v=91"></script>
+<script src="js/screens.js?v=91"></script>
+<script src="js/prizes.js?v=91"></script>
+<script src="js/input.js?v=91"></script>
+<script src="js/app.js?v=91"></script>
 <!-- Cloudflare Web Analytics counts visits to the live site, without cookies. Local copies and forks aren't counted -->
 <script>
 if (location.hostname === 'zoet24.github.io') {

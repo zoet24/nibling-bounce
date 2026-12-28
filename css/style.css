@@ -118,10 +118,17 @@ button[data-diff], .tabs button, #customBtn { display: inline-flex; align-items:
 .boardList .lv { width: 5em; }
 .boardList .sc { width: 4.5em; text-align: right; }
 .boardList .empty { font-size: .55em; opacity: .8; padding: .6em; }
+#offline { gap: .6em; height: 100%; }
+#offline p.title { font-size: .8em; }
+#offReady { color: #8ff0a4; }
+#offSteps { margin: 0; padding-left: 1.6em; font-size: .65em; font-weight: bold; text-align: left; line-height: 1.4; }
+#offSteps li + li { margin-top: .4em; }
+#offline button { font-size: .7em; padding: .25em 1em; }
 #gameBtns { position: absolute; top: 85%; left: 50%; transform: translateX(-50%); display: flex; gap: .4em; }
 #gameBtns button { font-size: .5em; background: #2fb4ff; padding: .2em .6em; }
 #gameBtns button.off { background: #9a9aaa; }
 #stage.playing #gameBtns { display: none; }
+#stage[data-view="results"] #offBtn { display: none; }   /* the results have to be closed first */
 #toast { position: absolute; left: 50%; bottom: 19%; transform: translateX(-50%); width: 70%; z-index: 3;
   background: rgba(27, 27, 47, .92); color: #ffe27a; border: .12em solid #2b1d14; border-radius: .25em;
   padding: .4em .7em; font-size: .6em; font-weight: bold; text-align: center; }
@@ -168,6 +175,10 @@ button[data-diff], .tabs button, #customBtn { display: inline-flex; align-items:
 #stage.phone .pane { gap: 6px; }
 #stage.phone #gameBtns { top: auto; bottom: 5px; gap: 6px; }
 #stage.phone #gameBtns button { font-size: 12px; padding: 0 8px; }
+/* Five buttons only fit beside the speedometer on most phones if their words go on two lines */
+@media (max-width: 760px) { #stage.phone #gameBtns button { white-space: normal; width: min-content; line-height: 1.15; } }
+#stage.phone #offline { height: 100%; gap: 5px; }
+#stage.phone #offSteps { font-size: 14px; flex: 1; min-height: 0; overflow-y: auto; }
 /* Start menu: Customise, Play and Leaderboard share the last row */
 #stage.phone #home { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 8px; max-height: 100%; overflow-y: auto; }
 #stage.phone #home > p, #stage.phone #home > .players, #stage.phone #home > .diffs { flex: 0 0 100%; }

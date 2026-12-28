@@ -39,7 +39,7 @@ function setSfx(on) {
   sfxOn = on;
   store.set('nibling-bounce-sfx', on ? 'on' : 'off');
   const b = $('sfxBtn');
-  b.innerHTML = on ? '&#9834; Sounds on' : '&#9834; Sounds off';
+  b.innerHTML = on ? '&#9834;&nbsp;Sounds on' : '&#9834;&nbsp;Sounds off';
   b.classList.toggle('off', !on);
   if (!sfxGain) return;
   sfxGain.gain.cancelScheduledValues(actx.currentTime);
