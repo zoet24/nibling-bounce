@@ -139,10 +139,10 @@ function tellNews() {
   if (!$('prize').classList.contains('hidden')) return;   // let them finish reading first
   const lines = [], coins = news.map(prizeOf).filter(Boolean);
   for (const c of coins) lines.push(['+' + c.coins + ' coins', c.text]);
-  const unlocked = ['dragon', 'unicorn'].filter(k => news.includes(k) && isTop(COSTUMES[k].top)).map(k => COSTUMES[k].label);
+  const unlocked = ['dragon', 'unicorn'].filter(k => news.includes(k) && isTop(COSTUMES[k].top)).map(k => COSTUMES[k]);
   if (news.includes('unicorn') && isTop('today')) lines.push(['Top of Today!', 'Stay there to win ' + PRIZES.today.coins + '!']);
-  if (unlocked.length === 1) lines.push([unlocked[0] + ' unlocked!', "Now you're wearing it!"]);
-  else if (unlocked.length) lines.push([unlocked.join(' & '), 'Unlocked in Style!']);
+  if (unlocked.length === 1) lines.push([unlocked[0].label + ' unlocked!', unlocked[0].why]);
+  else if (unlocked.length) lines.push([unlocked.map(c => c.label).join(' & '), 'Unlocked for being top!']);
   for (const k of ['dragon', 'unicorn']) if (news.includes('lost-' + k) && !isTop(COSTUMES[k].top)) lines.push([COSTUMES[k].label + ' lost', k === 'dragon' ? 'Someone beat your score. Win it back!' : 'Be top of Today to win it back!']);
   profile.news = [];
   saveProfile();
@@ -209,10 +209,18 @@ function wearPrize() {
   delete p.wear;
   saveProfile();
   if (!c || !isTop(c.top) || look.costume === k) return;
-  if (calm()) { setLook({ costume: k }); return; }
+  changeInSmoke(() => { if (!buying && isTop(c.top)) setLook({ costume: k }); });
+}
+
+// Every costume goes on in a puff of smoke. The change happens once the smoke has covered them.
+// Picking something else straight away replaces it. With reduced motion there's no smoke.
+let changing = 0;
+function changeInSmoke(change) {
+  const p = profile;
+  clearTimeout(changing);
+  if (calm()) { change(); return; }
   poof();
-  // The change happens once the smoke has covered them
-  setTimeout(() => { if (profile === p && !buying && isTop(c.top)) setLook({ costume: k }); }, 160);
+  changing = setTimeout(() => { if (profile === p) change(); }, 160);
 }
 
 function poof() {
@@ -251,12 +259,23 @@ function renderCostumes() {
     setOn(b, look.costume === k);
     b.addEventListener('click', () => {
       b.blur();
+      const was = look.costume;
       stopTryOn();
-      if (!shut) { setLook({ costume: k }); return; }
+      clearTimeout(changing);
+      const smoke = k !== 'none' && k !== was;
+      if (!shut) {
+        const wear = () => { if (!buying) setLook({ costume: k }); };
+        if (smoke) changeInSmoke(wear); else wear();
+        return;
+      }
       buying = id;
-      look.costume = k;
-      refreshCustom();
-      shopSay('costume', 'Be ' + c.how + ' to wear the ' + c.label + ' in a game!');
+      const tryIt = () => {
+        if (buying !== id) return;   // they've already moved on
+        look.costume = k;
+        refreshCustom();
+        shopSay('costume', 'Be ' + c.how + ' to wear the ' + c.label + ' in a game!');
+      };
+      if (smoke) changeInSmoke(tryIt); else tryIt();
     });
     box.appendChild(b);
   }

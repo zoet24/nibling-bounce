@@ -308,16 +308,16 @@ function drawHero(h = hero, L = look) {
     ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, sr, 0, Math.PI * 2); ctx.stroke();
   }
 
-  ctx.rotate(h.rot);
+  const spin = h.spin || 0;
+  ctx.rotate(h.rot + spin);
   ctx.scale(h.size * (1 + d * 0.14), h.size * (1 - d * 0.16));
 
   // Wings beat hard for a moment after each flap, and flutter gently otherwise.
-  // With a brain freeze they beat the other way.
-  const beat = h.flapT > 0
+  const wing = h.flapT > 0
     ? -0.9 + Math.cos((1 - h.flapT / 0.25) * Math.PI * 2) * 0.9
     : -0.25 + Math.sin(t * (fx.feather > 0 ? 5 : 9)) * 0.25;
-  const wing = flipped() ? -beat - 0.5 : beat;
-  drawCape(L, h.flapT);
+  // The cape swings across as you spin, so it still trails behind you when you're upside down
+  ctx.save(); ctx.scale(Math.cos(spin), 1); drawCape(L, h.flapT); ctx.restore();
   const brolly = state === 'menu' ? umbrellaShown() : umbrella;
   if (brolly) drawUmbrella(brolly, 'stick', L.hat);
   drawWing(wing, L);

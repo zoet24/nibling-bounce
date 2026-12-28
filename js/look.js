@@ -127,8 +127,8 @@ const TRAILS = {
 // Costumes can't be bought. Each is only for whoever is top of a leaderboard, and covers the hat, cape and trail.
 const COSTUMES = {
   none: { label: "None" },
-  unicorn: { label: "Unicorn", top: "today", how: "top of Today" },
-  dragon: { label: "Dragon", top: "all", how: "top of All time" },
+  unicorn: { label: "Unicorn", top: "today", how: "top of Today", why: "Top of today's leaderboard!" },
+  dragon: { label: "Dragon", top: "all", how: "top of All time", why: "Top of the leaderboard!" },
 };
 // A look as it's drawn: a costume takes the place of what it covers
 const dressed = (L) =>

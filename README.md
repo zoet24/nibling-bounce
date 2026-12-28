@@ -70,7 +70,7 @@ Taking first place on a leaderboard wins coins to spend, with a kerching and a m
 
 One game can win several at once. Beating your own top score doesn't pay again: you have to take first place from someone else, or be first on an empty leaderboard.
 
-Being top also unlocks a costume in the Prize row of the Style tab. The character changes into it in a puff of smoke, and you can take it off again there. Anyone can try them on, but they're greyed out until you're top. They cover your hat, cape and trail, and they're only for show.
+Being top also unlocks a costume in the Prize row of the Style tab. The character changes into it in a puff of smoke, and you can take it off or put it back on there. Anyone can try them on, but they're greyed out until you're top. They cover your hat, cape and trail, and they're only for show.
 
 - **Unicorn:** for whoever is top of Today, until someone beats them or the day ends.
 - **Dragon:** for whoever is top of All time, until someone beats them.
@@ -120,7 +120,7 @@ Your shout plays on the first tap and every fifth tap after that. Some power-ups
 | Shield bubble | Survives one crash | Normal |
 | Magnet | Pulls coins towards you | Normal |
 | Chilli | Speed burst and double points from coins | High and fast, nonstop until the chilli wears off |
-| Ice cream | Brain freeze: gravity flips upside down. A second one flips it back | Shivery and wobbly |
+| Ice cream | Brain freeze: gravity flips, and you spin upside down to match. A second one spins you back | Shivery and wobbly |
 | Feather | Floaty gravity | High and floaty |
 | Anvil | Drops like a stone, but blocks the wind in a storm | Very deep and very slow |
 | Ghost | Fly through blocks for a few seconds | Spooky echo |

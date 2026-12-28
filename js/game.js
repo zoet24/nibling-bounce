@@ -175,6 +175,19 @@ const startSpeed = () => D.speed0 * lookSpeed();
 let dialSpeed = 0;
 let heartLimit = MAX_HEARTS;   // the most hearts you can have this game: any bought for it raise the limit
 
+// Each time a brain freeze flips the controls the character spins half a turn, so it's upside down while they're flipped.
+// It always turns the same way. With reduced motion it swaps straight over.
+const SPIN_TIME = 0.45;
+function spinHero(dt) {
+  if (hero.upside !== flipped()) {
+    hero.upside = flipped();
+    hero.spinFrom = hero.spin; hero.spinTo += Math.PI; hero.spinLeft = SPIN_TIME;
+  }
+  hero.spinLeft = calm() ? 0 : Math.max(0, hero.spinLeft - dt);
+  const k = 1 - hero.spinLeft / SPIN_TIME;
+  hero.spin = hero.spinFrom + (hero.spinTo - hero.spinFrom) * k * k * (3 - 2 * k);
+}
+
 // Coins spin three times as fast in a storm. It builds up and dies down, so they never jump.
 let coinTurn = 0, coinRate = 5;
 function spinCoins(dt) {
@@ -204,7 +217,8 @@ function reset() {
   playT = CLOCK_START; movingYet = false;
   flapCount = 0;
   glide.left = 0;
-  Object.assign(hero, { x: HERO_X, y: 120, vy: 0, size: lookSize().scale, dead: false, rot: 0, squish: 0, squishV: 0, mouth: 0, flapT: 0 });
+  Object.assign(hero, { x: HERO_X, y: 120, vy: 0, size: lookSize().scale, dead: false, rot: 0, squish: 0, squishV: 0, mouth: 0, flapT: 0,
+    upside: false, spin: 0, spinFrom: 0, spinTo: 0, spinLeft: 0 });
 }
 
 // Medium counts every point twice and Hard three times, coins included.
@@ -300,7 +314,9 @@ function testUmbrella() {
     popups.push({ text: 'UMBRELLA HELD ON!', x: W / 2, y: 120, life: 1.8, color: '#7fd3ff', size: 12 });
     return;
   }
-  lostUmbrella = { kind: umbrella, x: hero.x, y: hero.y, size: hero.size, vx: 30, vy: -50, rot: hero.rot, t: 0 };
+  // It leaves from wherever it is now, which is below you in a brain freeze
+  const c = Math.cos(hero.spin), s = Math.sin(hero.spin), k = hero.size;
+  lostUmbrella = { kind: umbrella, x: hero.x + (8 * c + 18 * s - 8) * k, y: hero.y + (8 * s - 18 * c + 18) * k, size: k, vx: 30, vy: -50, rot: hero.rot + hero.spin, t: 0 };
   umbrella = null;
   whoosh(1.2);
   popups.push({ text: 'THERE GOES YOUR UMBRELLA!', x: W / 2, y: 120, life: 2, color: '#ff8ac2', size: 12 });
@@ -447,7 +463,7 @@ function flap() {
   if (look.costume === 'dragon') for (let i = 0; i < 4; i++) {
     // Puffs of smoke from the dragon's mouth
     const s = (3 + Math.random() * 3) * hero.size;
-    particles.push({ x: hero.x + R * hero.size, y: hero.y + (4 + Math.random() * 4) * hero.size, vx: 20 + Math.random() * 40, vy: -12 - Math.random() * 20,
+    particles.push({ x: hero.x + R * hero.size, y: hero.y + (4 + Math.random() * 4) * hero.size * Math.cos(hero.spin), vx: 20 + Math.random() * 40, vy: -12 - Math.random() * 20,
       g: -30, life: 0.7, max: 0.9, c: Math.random() < 0.5 ? '#8a8a98' : '#c4c4d0', s, shape: 'puff' });
   }
   for (let i = 0; i < 3; i++) {
@@ -773,6 +789,7 @@ function update(dt) {
   }
 
   hero.flapT -= dt;
+  if (!hero.dead) spinHero(dt);
   if (!hero.dead) hero.rot = Math.max(-0.35, Math.min(0.5, hero.vy / 800));
   // The wind tips you over and shakes you
   if (state === 'play') hero.rot += (windX * 0.45 + (calm() ? 0 : Math.sin(t * 38) * 0.12 * Math.hypot(windX, windY))) * windHold();
